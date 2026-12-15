@@ -49,7 +49,7 @@
     <h2>Площадки</h2>
     <div class="row"><span>Tonnel</span><span class="closed" style="margin-left:auto">Площадка закрыта</span></div>
     <div class="row"><label for="source_portals">Portals</label><label class="switch"><input id="source_portals" type="checkbox" checked><span class="slider"></span></label></div>
-    <div class="row"><label for="source_mrkt">MRKT<span class="sub">Для получения офферов нужен ключ Swift Gifts у бота</span></label><label class="switch"><input id="source_mrkt" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="source_mrkt">MRKT<span class="sub">Для владельца бота через see.tg. Кнопка открывает подарок в Telegram.</span></label><label class="switch"><input id="source_mrkt" type="checkbox"><span class="slider"></span></label></div>
   </section>
 
   <section class="card">
@@ -78,7 +78,7 @@
 
   <section class="card">
     <h2>Цвета фона офферов</h2>
-    <p class="note">Эти цвета могут быть основанием для покупки на Tonnel, Portals и MRKT. Настройка не влияет на улучшения внутри Telegram.</p>
+    <p class="note">Эти цвета могут быть основанием для покупки на Portals и MRKT. Настройка не влияет на улучшения внутри Telegram.</p>
     <input id="listing_backdrop_search" type="search" placeholder="Найти цвет">
     <div class="backdrop-actions"><button id="listing_backdrops_all" class="minor" type="button">Выбрать все</button><button id="listing_backdrops_none" class="minor" type="button">Очистить</button></div>
     <div id="listing_backdrops" class="backdrop-grid"></div>
@@ -217,7 +217,7 @@
       if(item.owner_username)addChip(meta,`@${item.owner_username}`);if(item.sold)addChip(meta,'Продано');card.append(meta);
       if(item.basis){const basis=document.createElement('div');basis.className='history-basis';basis.textContent=item.basis.replace(/<[^>]*>/g,'');card.append(basis)}
       const actions=document.createElement('div');actions.className='history-actions';const date=document.createElement('span');date.className='history-time';date.textContent=new Date(item.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});actions.append(date);
-      if(item.target_url){const open=document.createElement('button');open.className='history-open';open.type='button';open.textContent=kind==='offer'?'Открыть оффер':'Открыть подарок';open.onclick=()=>openTarget(item.target_url);actions.append(open)}card.append(actions);root.append(card)
+      if(item.target_url){const open=document.createElement('button');open.className='history-open';open.type='button';open.textContent=kind==='offer'&&!item.target_url.startsWith('https://t.me/nft/')?'Открыть оффер':'Открыть подарок';open.onclick=()=>openTarget(item.target_url);actions.append(open)}card.append(actions);root.append(card)
     })
   }
   async function loadHistory(kind,force=false,more=false){
@@ -284,7 +284,7 @@
   document.getElementById('backdrops_none').onclick=()=>{backdropSelection.clear();renderBackdrops();mark('upgrade_backdrops')};
   const DEFAULT_SETTINGS={
     prices:{max_lot:{value:'2000',currency:'rub'},min_floor:{value:'1000',currency:'rub'},upgrade_min_floor:{value:'10',currency:'ton'}},
-    sources:{tonnel:false,portals:true,mrkt:true},
+    sources:{tonnel:false,portals:true,mrkt:false},
     features:{collection_basis:false,model_basis:true,backdrop_basis:true,beautiful_number:true,monochrome:true,dark_upgrades:true,valuable_upgrades:true,daily_report:true},
     numbers:{monochrome_min_score:80,daily_report_hour:21,beautiful_number_max_distinct_digits:3},listing_backdrops:['Black','Onyx Black','Gunmetal','Midnight Blue'],upgrade_backdrops:['Black','Onyx Black'],
     filters:{collections:{allow:[],deny:[]},models:{allow:[],deny:[]},backdrops:{allow:[],deny:[]}}

@@ -16,29 +16,30 @@ class ManualReviewTests(unittest.TestCase):
         settings.activate_settings(self.db, "42")
         self.addCleanup(settings.activate_settings, None)
         self.secrets = {"chat_id": "42"}
-        self.config = settings.active_config({"monochrome_enabled": True, "beautiful_number_enabled": False})
+        self.base = {"monochrome_enabled": True, "beautiful_number_enabled": False,
+                     "owner_monochrome_default_score": 90, "monochrome_min_score": 80}
+        self.config = settings.active_config(self.base)
         self.item = dict(name="Spring Basket", model="Nocturne", backdrop="Moonstone", gift_num=3)
         self.pending = dict(_requires_monochrome_basis=True, basis="модель")
         self.cursor = review.cursor_for(self.item, (1, 2, 3))
 
-    def test_owner_requires_explicit_approval_even_for_100(self):
+    def test_owner_threshold_inclusive_independent_of_archived_votes(self):
         def match(**change):
             return apply_special_bases(dict(self.item, **change), self.pending, self.config, self.db)
-        self.assertIsNone(match(monochrome_score=100))
+        self.assertIsNone(match(monochrome_score=89.9))
+        self.assertIn("90%", match(monochrome_score=90)["basis"])
         with patch("mono_store._request", return_value={"ok": True}):
             mono_store.vote(self.db, self.secrets, self.item, "yes", self.cursor)
-            self.assertIn("одобрено вручную", match(gift_num=8, monochrome_score=0)["basis"])
-            self.assertIsNone(match(backdrop="Black"))
-            self.assertIsNone(match(name="Another"))
-            self.assertIsNone(match(model="Different"))
+            self.assertIsNone(match(gift_num=8, monochrome_score=89.9))
             self.assertFalse(mono_store.approved(self.db, "77", self.item))
             mono_store.vote(self.db, self.secrets, self.item, "no", self.cursor)
-            self.assertIsNone(match(monochrome_score=100))
-        regular = apply_special_bases(self.item, {"basis": "модель"}, self.config, self.db)
+            self.assertIsNotNone(match(monochrome_score=100))
+        regular = apply_special_bases(dict(self.item, monochrome_score=70), {"basis": "модель"}, self.config, self.db)
         self.assertEqual(regular["basis"], "модель")
-        other = settings.effective_config({"monochrome_enabled": True},
-                                          self.db, "77")
-        self.assertIsNotNone(apply_special_bases(dict(self.item, monochrome_score=99), self.pending, other, self.db))
+        other = settings.effective_config(self.base, self.db, "77")
+        self.assertEqual(other["monochrome_min_score"], 80)
+        settings.apply_settings_dict({"numbers": {"monochrome_min_score": 95}}, self.db, "42")
+        self.assertEqual(settings.active_config(self.base)["monochrome_min_score"], 95)
 
     def test_failed_save_does_not_approve(self):
         with patch("mono_store._request", return_value=None), self.assertRaises(RuntimeError):

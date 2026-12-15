@@ -700,7 +700,6 @@ def run_cycle(config, secrets, db, session, token="", send=True):
         f"дороже лимита={diagnostics.get('over_budget', 0)}; "
         f"без подходящего основания={diagnostics.get('no_basis', 0)}; "
         f"монохром по профилям: совпало={diagnostics.get('mono_match', 0)}, "
-        f"без одобрения={diagnostics.get('mono_unapproved', 0)}, "
         f"ниже порога={diagnostics.get('mono_low', 0)}, "
         f"нет оценки={diagnostics.get('mono_missing', 0)}; "
         f"повторы={diagnostics.get('duplicate', 0)}; "

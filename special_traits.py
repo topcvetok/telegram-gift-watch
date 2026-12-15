@@ -1,6 +1,5 @@
 """Beautiful-number and monochrome purchase signals."""
 
-from mono_store import approved
 from monochrome import estimate as cached_monochrome_score
 
 
@@ -35,16 +34,7 @@ def apply_special_bases(item, result, config, db, *, diagnostics=None):
         labels.append(f"красивый номер #{number} ({distinct} разных цифр)")
 
     enabled = bool(config.get("monochrome_enabled", False))
-    if enabled and config.get("_mono_owner"):
-        from runtime_settings import review_database
-
-        monochrome_match = approved(review_database(), config["_mono_owner"], item)
-        if monochrome_match:
-            labels.append("монохром · одобрено вручную")
-        if diagnostics is not None:
-            key = "mono_match" if monochrome_match else "mono_unapproved"
-            diagnostics[key] = diagnostics.get(key, 0) + 1
-    elif enabled:
+    if enabled:
         score = item.get("monochrome_score")
         if score is None:
             score = cached_monochrome_score(item, db, config)

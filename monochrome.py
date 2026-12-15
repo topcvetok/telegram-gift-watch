@@ -1,11 +1,13 @@
 """Estimate model/backdrop colour similarity without sending a gift ID to a scorer."""
 
 import colorsys
+import gzip
 import io
 import json
 import math
 import time
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
 
@@ -64,7 +66,30 @@ def similarity(colors, background):
     return round(100 * matched / total, 1)
 
 
+@lru_cache(maxsize=1)
+def _catalog():
+    with gzip.open(Path(__file__).with_name("color_scores.json.gz"), "rt") as source:
+        data = json.load(source)
+    return {name: i for i, name in enumerate(data["backgrounds"])}, data["models"]
+
+
+def catalog_score(item):
+    collection, model, backdrop = (
+        str(item.get(k) or "").strip().casefold() for k in ("name", "model", "backdrop")
+    )
+    columns, rows = _catalog()
+    row = rows.get(collection + "/" + model)
+    index = columns.get(backdrop)
+    if row is not None and index is not None and row[index] is not None:
+        return row[index] / 10
+    return None
+
+
 def estimate(item, db, config):
+    if config.get("use_color_catalog"):
+        known = catalog_score(item)
+        if known is not None:
+            return known
     collection, model, backdrop = (str(item.get(k) or "").strip() for k in ("name", "model", "backdrop"))
     background = PALETTES.get(backdrop.casefold())
     if not collection or not model or not background:

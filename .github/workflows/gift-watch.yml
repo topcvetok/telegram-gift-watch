@@ -46,7 +46,6 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
-          SWIFT_API_KEY: ${{ secrets.SWIFT_API_KEY }}
           ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
           HISTORY_WRITER_TOKEN: ${{ secrets.HISTORY_WRITER_TOKEN }}
         run: |
@@ -62,7 +61,6 @@ jobs:
           Path("secrets.json").write_text(json.dumps({
               "bot_token": token,
               "chat_id": chat_id,
-              "swift_api_key": os.environ.get("SWIFT_API_KEY", ""),
               "access_code": os.environ.get("ACCESS_CODE", ""),
               "history_writer_token": os.environ.get("HISTORY_WRITER_TOKEN", ""),
               "history_api_url": "https://tekqdsrukdaijmdpafpi.supabase.co/functions/v1/gift-watch-history",
@@ -73,7 +71,6 @@ jobs:
       - name: Listen for new listings in real time
         env:
           STREAM_SECONDS: ${{ inputs.stream_seconds || '3300' }}
-          SWIFT_API_KEY: ${{ secrets.SWIFT_API_KEY }}
         run: |
           set -u
           mrkt_pid=""
@@ -85,10 +82,8 @@ jobs:
           upgrades_pid=$!
           python -u daily_report.py --send --duration "${STREAM_SECONDS}" &
           report_pid=$!
-          if [ -n "${SWIFT_API_KEY}" ]; then
-            python -u mrkt_watch.py --send --duration "${STREAM_SECONDS}" &
-            mrkt_pid=$!
-          fi
+          python -u see_watch.py --send --duration "${STREAM_SECONDS}" &
+          mrkt_pid=$!
           status=0
           wait -n "${settings_pid}" "${portals_pid}" "${upgrades_pid}" "${report_pid}" || status=$?
           if [ -n "${mrkt_pid}" ]; then

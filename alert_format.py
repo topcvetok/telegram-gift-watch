@@ -93,7 +93,9 @@ def format_market_alert(item, result, *, market, config=None):
     if resale is not None:
         resale_lines = [
             "",
-            "<b>Где выгоднее перепродать:</b>",
+            ("<b>Где выгоднее перепродать:</b>" if resale["margin"] > 0
+             else "<b>Перепродажа по floor с убытком</b>" if resale["margin"] < 0
+             else "<b>Перепродажа по floor без прибыли</b>"),
             f"{escape(resale['market'])} — floor модели {_ton(resale['floor'])}",
             f"После расходов: ≈ {_ton(resale['net'])}; "
             f"запас к покупке: {resale['margin']:+.3f} TON",

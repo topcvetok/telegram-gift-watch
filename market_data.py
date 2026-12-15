@@ -53,6 +53,8 @@ def record_market_activity(db, event_id, market, gift_name, kind, occurred=None)
         "CREATE TABLE IF NOT EXISTS market_activity ("
         "event_id TEXT PRIMARY KEY, market TEXT, gift_name TEXT, kind TEXT, occurred REAL)"
     )
+    db.execute("CREATE INDEX IF NOT EXISTS market_activity_time ON market_activity(occurred)")
+    db.execute("CREATE INDEX IF NOT EXISTS market_activity_gift ON market_activity(gift_name, occurred)")
     cursor = db.execute(
         "INSERT OR IGNORE INTO market_activity VALUES (?, ?, ?, ?, ?)",
         (str(event_id), str(market).casefold(), str(gift_name), normalized,

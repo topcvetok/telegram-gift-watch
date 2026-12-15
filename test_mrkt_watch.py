@@ -233,6 +233,25 @@ class MrktTests(unittest.TestCase):
             "https://t.me/mrkt/app?startapp=feedlisting1",
         )
 
+    def test_partner_token_is_not_forwarded_on_redirect(self):
+        session = Mock()
+        session.request.return_value.status_code = 302
+        with self.assertRaises(RuntimeError):
+            watch.fetch_feed(session, "test-key")
+        self.assertFalse(session.request.call_args.kwargs["allow_redirects"])
+        self.assertEqual(session.request.call_count, 1)
+
+    def test_retry_after_survives_restart_and_is_not_truncated(self):
+        db = sqlite3.connect(":memory:")
+        with patch.object(watch, "run_cycle", side_effect=watch.MrktRateLimited(900)) as run, \
+                patch.object(watch.time, "time", return_value=100), \
+                patch.object(watch.time, "monotonic", side_effect=[0, 0, 0, 950, 0, 0, 0, 950]), \
+                patch.object(watch.time, "sleep") as sleep, patch("builtins.print"):
+            for _ in range(2):
+                watch.run(self.config, {"swift_api_key": "test-key"}, db, duration=950)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [900, 900])
+
     def test_missing_token_does_not_break_tonnel_process(self):
         db = sqlite3.connect(":memory:")
         with patch("builtins.print"):

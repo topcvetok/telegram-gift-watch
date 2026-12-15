@@ -5,6 +5,7 @@ import json
 import sqlite3
 import sys
 import time
+from html import escape
 from datetime import datetime
 from decimal import Decimal
 
@@ -22,8 +23,10 @@ from runtime_settings import (
     activate_settings, active_profiles, item_allowed, source_enabled, threshold_ton,
 )
 from special_traits import apply_special_bases
+from special_traits import beautiful_number
+from monochrome import catalog_score
 from tonnel_watch import (
-    apply_sales_evidence, best_score, decimal, load_rate, slug,
+    allowed_backdrop, apply_sales_evidence, best_score, decimal, load_rate, slug,
 )
 
 API_URL = "https://partners.swiftgifts.tg"
@@ -61,7 +64,8 @@ def request(session, token, method, path, *, body=None, attempts=3):
             if wait > 0:
                 time.sleep(wait)
             response = session.request(
-                method, API_URL + path, headers=headers(token), json=body, timeout=20
+                method, API_URL + path, headers=headers(token), json=body, timeout=20,
+                allow_redirects=False,
             )
             _LAST_SWIFT_REQUEST = time.monotonic()
             last_status = response.status_code
@@ -358,7 +362,11 @@ def listing_link(item):
 
 
 def format_alert(item, result, config):
-    return format_market_alert(item, result, market="MRKT", config=config)
+    text = format_market_alert(item, result, market="MRKT", config=config)
+    if str(item.get("listing_url") or "").startswith("https://t.me/nft/"):
+        title = escape(item["name"]) + " #" + str(item["gift_num"])
+        text = text.replace("\n", f" · {title}\nИсточник — see.tg · сравнение с Portals\n", 1)
+    return text
 
 
 def attach_cross_market_floors(
@@ -407,8 +415,10 @@ def send_if_new_price(item, result, config, secrets, db, send=True, *, chat_id=N
     nft_slug = slug(item)
     preview_url = f"https://t.me/nft/{nft_slug}" if nft_slug else None
     chat_secrets = dict(secrets, chat_id=recipient)
+    link = listing_link(item)
     message_id = telegram(
-        chat_secrets, text, preview_url=preview_url, button_url=listing_link(item)
+        chat_secrets, text, preview_url=preview_url, button_url=link,
+        button_text="Открыть подарок" if link.startswith("https://t.me/nft/") else "Открыть оффер",
     )
     remember_alert(
         db, "MRKT", item, result, message_id, preview_url=preview_url,
@@ -431,7 +441,22 @@ def send_if_new_price(item, result, config, secrets, db, send=True, *, chat_id=N
     return True
 
 
-def process_event(event, config, secrets, db, session, token, send=True):
+def possible_basis(item, config):
+    """Avoid requesting a book when all enabled reasons already fail."""
+    if config.get("collection_basis_enabled", True) or config.get("model_basis_enabled", True):
+        return True
+    if config.get("backdrop_basis_enabled", True) and allowed_backdrop(item.get("backdrop"), config):
+        return True
+    if beautiful_number(item, config):
+        return True
+    if not config.get("monochrome_enabled"):
+        return False
+    score = catalog_score(item) if config.get("use_color_catalog") else None
+    return score is None or score >= config.get("monochrome_min_score", 80)
+
+
+def process_event(event, config, secrets, db, session, token, send=True, *,
+                  is_current=None, profiles_for_event=None):
     if not isinstance(event, dict) or not event.get("id"):
         return False
     event_id = str(event["id"])
@@ -439,12 +464,15 @@ def process_event(event, config, secrets, db, session, token, send=True):
         "CREATE TABLE IF NOT EXISTS mrkt_events "
         "(id TEXT PRIMARY KEY, processed REAL)"
     )
+    db.execute("CREATE INDEX IF NOT EXISTS mrkt_events_time ON mrkt_events(processed)")
     if db.execute("SELECT 1 FROM mrkt_events WHERE id=?", (event_id,)).fetchone():
         return False
     raw = event.get("gift")
     event_type = str(event.get("type", "")).casefold()
     if event_type == "sale":
         kind = "sale"
+    elif event_type == "delisting":
+        kind = "delisting"
     elif event_type == "changeprice":
         kind = "price"
     else:
@@ -473,17 +501,19 @@ def process_event(event, config, secrets, db, session, token, send=True):
             rate = load_rate(db)
             profiles = [
                 (chat_id, user_config)
-                for chat_id, user_config in active_profiles(config)
+                for chat_id, user_config in (profiles_for_event or active_profiles)(config)
                 if source_enabled(user_config, "mrkt")
                 and item_allowed(item, user_config)
+                and possible_basis(item, user_config)
                 and item["price"] <= threshold_ton(
                     user_config, "max_lot", rate
                 )
             ]
             if profiles:
                 from portals_watch import listing_books
-
-                with requests.Session(impersonate="chrome") as portals:
+                from curl_cffi.const import CurlHttpVersion, CurlOpt
+                with requests.Session(impersonate="chrome",
+                                      curl_options={CurlOpt.HTTP_VERSION: CurlHttpVersion.V1_1}) as portals:
                     collection_book, variant_books = listing_books(
                         item, profiles, config, db, portals, secrets.get("portals_token", "")
                     )
@@ -499,7 +529,7 @@ def process_event(event, config, secrets, db, session, token, send=True):
                         item, result, user_config, secrets, db,
                         session=session, token=token,
                     )
-                    if result is not None:
+                    if result is not None and (is_current is None or is_current(event, chat_id)):
                         delivered += int(send_if_new_price(
                             item, result, user_config, secrets, db, send,
                             chat_id=chat_id,
@@ -577,18 +607,28 @@ def run(config, secrets, db, *, send=True, duration=3300, fail_fast=False):
         (str(time.time()),),
     )
     db.commit()
+    db.execute("CREATE TABLE IF NOT EXISTS swift_backoff (scope TEXT PRIMARY KEY, until REAL)")
+    db.commit()
     deadline = time.monotonic() + max(1, int(duration))
     interval = max(3, int(config.get("mrkt_poll_seconds", 5)))
     delivered = 0
     with requests.Session(impersonate="chrome") as session:
         while time.monotonic() < deadline:
+            row = db.execute("SELECT until FROM swift_backoff WHERE scope='mrkt'").fetchone()
+            remaining = row[0] - time.time() if row else 0
+            if remaining > 0:
+                time.sleep(min(remaining, max(0, deadline - time.monotonic())))
+                continue
             delay = interval
             try:
                 delivered += run_cycle(config, secrets, db, session, token, send)
             except MrktRateLimited as exc:
+                db.execute("INSERT OR REPLACE INTO swift_backoff VALUES ('mrkt', ?)",
+                           (time.time() + exc.retry_after,))
+                db.commit()
                 if fail_fast:
                     raise RuntimeError(str(exc)) from exc
-                delay = min(exc.retry_after, 300)
+                delay = exc.retry_after
                 print(str(exc), file=sys.stderr, flush=True)
             except MrktAuthError as exc:
                 if fail_fast:

@@ -158,8 +158,7 @@ def display(secrets, card, *, message_id=None, note="", count=0):
         "<b>Считать монохромом?</b>\n\n"
         f"{html.escape(item['name'])} · <b>{html.escape(item['model'])}</b>\n"
         f"Фон <b>{html.escape(item['backdrop'])}</b> · сходство ≈ {score:.0f}%\n\n"
-        "«Да» разрешает эту пару для всех номеров. «Нет» исключает её. "
-        "Ценовые фильтры остаются в силе.\n\n"
+        "Ответы сохраняются для справки. Офферы отбираются по проценту из Mini App.\n\n"
         f"Одобрено {count} · /mono для продолжения"
     )
     if note:

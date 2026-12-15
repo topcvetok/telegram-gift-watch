@@ -1,5 +1,6 @@
 {
-  "owner_offers_paused": true,
+  "owner_offers_paused": false,
+  "owner_monochrome_default_score": 90,
   "budget_rub": 5000,
   "reserve_rub": 1000,
   "max_lot_rub": 2000,
@@ -10,6 +11,7 @@
   "beautiful_number_enabled": true,
   "beautiful_number_max_distinct_digits": 3,
   "monochrome_enabled": true,
+  "use_color_catalog": true,
   "dark_upgrades_enabled": true,
   "valuable_upgrades_enabled": true,
   "upgrade_min_floor_ton": 10,
