@@ -1,8 +1,6 @@
 """Read-only Tonnel deal monitor with Telegram notifications."""
-import argparse
 import json
 import re
-import sqlite3
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -943,46 +941,8 @@ def run_cycle(config, secrets, db, send=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--once", action="store_true", help="Один цикл и выход")
-    parser.add_argument("--send", action="store_true", help="Отправлять подходящие сигналы")
-    parser.add_argument(
-        "--stream-seconds", type=int, default=0,
-        help="Слушать поток новых лотов указанное число секунд",
-    )
-    args = parser.parse_args()
-    config = json.loads((ROOT / "config.json").read_text())
-    secrets = json.loads((ROOT / "secrets.json").read_text())
-    interval = max(60, int(config["poll_seconds"]))
-    with sqlite3.connect(ROOT / "settings.sqlite3", timeout=5) as settings_db:
-        settings_db.execute("PRAGMA busy_timeout=5000")
-        settings_db.execute("PRAGMA journal_mode=WAL")
-        activate_settings(settings_db, secrets["chat_id"], secrets)
-        with sqlite3.connect(ROOT / "state.sqlite3", timeout=30) as db:
-            db.execute("PRAGMA busy_timeout=30000")
-            db.execute("PRAGMA journal_mode=WAL")
-            if args.stream_seconds:
-                stream_events(config, secrets, db, args.send, args.stream_seconds)
-                return
-            while True:
-                delay = interval
-                try:
-                    run_cycle(config, secrets, db, args.send)
-                except SourceRateLimited as exc:
-                    delay = max(interval, min(exc.retry_after, 300))
-                    print(f"Цикл приостановлен: {exc}", file=sys.stderr, flush=True)
-                except RuntimeError as exc:
-                    print(f"Цикл пропущен: {exc}", file=sys.stderr, flush=True)
-                if args.once:
-                    return
-                time.sleep(delay)
+    print("Маркетплейс Tonnel закрыт. Для мониторинга запусти portals_watch.py.")
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except (ValueError, KeyError, OSError, json.JSONDecodeError) as exc:
-        print(f"Не удалось запустить: {exc}", file=sys.stderr)
-        raise SystemExit(1)
-    except KeyboardInterrupt:
-        print("Мониторинг остановлен.")
+    main()

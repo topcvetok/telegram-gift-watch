@@ -1,24 +1,6 @@
 """Beautiful-number and monochrome purchase signals."""
 
-import re
-import time
-
-try:
-    from curl_cffi import requests
-except ImportError:
-    raise SystemExit("Не установлен curl_cffi. Запусти start_watch.command.")
-
-
-MONOCHROME_URL = "https://app.clue.tg/api/mono/resolve"
-
-
-def gift_slug(item):
-    name = re.sub(r"[^A-Za-z0-9]", "", str(item.get("name", ""))).lower()
-    try:
-        number = int(item.get("gift_num"))
-    except (TypeError, ValueError):
-        return ""
-    return f"{name}-{number}" if name and number > 0 else ""
+from monochrome import estimate as cached_monochrome_score
 
 
 def beautiful_number(item, config):
@@ -36,58 +18,7 @@ def beautiful_number(item, config):
     return (number, distinct) if distinct <= maximum else None
 
 
-def fetch_monochrome_score(slug):
-    """Fetch the public Clue perceptual model/backdrop match score."""
-    response = requests.get(
-        MONOCHROME_URL,
-        params={"url": slug},
-        headers={"accept": "application/json"},
-        impersonate="chrome",
-        timeout=12,
-    )
-    if response.status_code != 200:
-        raise RuntimeError(f"Clue вернул HTTP {response.status_code}")
-    payload = response.json()
-    score = float(payload.get("score"))
-    if not 0 <= score <= 100:
-        raise ValueError("Clue вернул неверную оценку монохромности")
-    return score
-
-
-def cached_monochrome_score(item, db, config, fetch=fetch_monochrome_score):
-    slug = gift_slug(item)
-    if not slug:
-        return None
-    db.execute(
-        "CREATE TABLE IF NOT EXISTS gift_special_traits ("
-        "slug TEXT PRIMARY KEY, monochrome_score REAL, checked REAL NOT NULL)"
-    )
-    db.commit()
-    row = db.execute(
-        "SELECT monochrome_score, checked FROM gift_special_traits WHERE slug=?",
-        (slug,),
-    ).fetchone()
-    now = time.time()
-    if row:
-        max_age = float(config.get(
-            "monochrome_cache_seconds" if row[0] is not None else "monochrome_retry_seconds",
-            2592000 if row[0] is not None else 3600,
-        ))
-        if now - float(row[1]) <= max_age:
-            return float(row[0]) if row[0] is not None else None
-    try:
-        score = fetch(slug)
-    except (OSError, RuntimeError, TypeError, ValueError):
-        score = None
-    db.execute(
-        "INSERT OR REPLACE INTO gift_special_traits VALUES (?, ?, ?)",
-        (slug, score, now),
-    )
-    db.commit()
-    return score
-
-
-def apply_special_bases(item, result, config, db, fetch=fetch_monochrome_score):
+def apply_special_bases(item, result, config, db, *, diagnostics=None):
     """Attach enabled aesthetic reasons to an already profitable floor signal."""
     if result is None:
         return None
@@ -105,17 +36,21 @@ def apply_special_bases(item, result, config, db, fetch=fetch_monochrome_score):
     if bool(config.get("monochrome_enabled", False)):
         score = item.get("monochrome_score")
         if score is None:
-            score = cached_monochrome_score(item, db, config, fetch=fetch)
+            score = cached_monochrome_score(item, db, config)
         try:
             score = float(score)
             minimum = float(config.get("monochrome_min_score", 80))
         except (TypeError, ValueError):
             score = None
-        if score is not None:
+        if score is not None and 0 <= score <= 100:
             enriched["monochrome_score"] = score
             if score >= minimum:
-                labels.append(f"монохром {score:g}%")
+                prefix = "≈" if item.get("monochrome_score") is None else ""
+                labels.append(f"монохром {prefix}{score:g}%")
                 monochrome_match = True
+        if diagnostics is not None:
+            key = "mono_match" if monochrome_match else "mono_low" if score is not None else "mono_missing"
+            diagnostics[key] = diagnostics.get(key, 0) + 1
 
     if labels and (not requires_monochrome or monochrome_match):
         floor_basis = str(result.get("basis") or "стабильный floor")

@@ -4,6 +4,6 @@ if [[ ! -x .venv/bin/python ]]; then
   python3 -m venv .venv || exit 1
   .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt || exit 1
 fi
-echo "Запущен мониторинг Tonnel. Окно нужно оставить открытым. Ctrl+C — остановить."
-.venv/bin/python tonnel_watch.py --send
+echo "Запущен мониторинг Portals. Окно нужно оставить открытым. Ctrl+C — остановить."
+.venv/bin/python portals_watch.py --send --duration 31536000
 read '?Нажми Enter, чтобы закрыть окно.'

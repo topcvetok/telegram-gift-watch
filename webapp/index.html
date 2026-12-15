@@ -10,6 +10,21 @@
     :root{--bg:var(--tg-theme-bg-color,#0b0f16);--card:var(--tg-theme-secondary-bg-color,#151b26);--text:var(--tg-theme-text-color,#f4f7fb);--muted:var(--tg-theme-hint-color,#8d98aa);--accent:var(--tg-theme-button-color,#2f80ed);--accentText:var(--tg-theme-button-text-color,#fff);--line:rgba(145,160,180,.18);--good:#40c98b;--bad:#ff6577}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:680px;margin:auto;padding:18px 14px 170px}.app-view{display:none}.app-view.active{display:block}.hero{padding:10px 4px 18px}.hero h1{font-size:27px;margin:0 0 6px}.hero p{margin:0;color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}.card h2{font-size:16px;margin:0 0 14px}.row{display:flex;align-items:center;gap:10px;margin:10px 0}.row label{flex:1}.sub{display:block;color:var(--muted);font-size:12px;margin-top:2px}.price{display:grid;grid-template-columns:1fr 90px;gap:8px;margin:10px 0}.unit{display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.12);font-weight:700;color:var(--muted)}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.12);color:var(--text);padding:12px;font:inherit;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--accent)}textarea{min-height:92px;resize:vertical}.switch{position:relative;width:46px;height:28px;flex:0 0 auto}.switch input{display:none}.slider{position:absolute;inset:0;border-radius:20px;background:#657080;transition:.18s}.slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.18s}.switch input:checked+.slider{background:var(--accent)}.switch input:checked+.slider:before{transform:translateX(18px)}.tabs{display:flex;padding:3px;background:rgba(0,0,0,.13);border-radius:12px;margin-bottom:12px}.tab{flex:1;border:0;border-radius:9px;padding:9px;background:transparent;color:var(--muted);font-weight:650}.tab.active{background:var(--accent);color:var(--accentText)}.filter-panel{display:none}.filter-panel.active{display:block}.filter-grid{display:grid;gap:10px}.filter-grid label{font-size:13px;font-weight:650}.backdrop-actions{display:flex;gap:8px;margin:10px 0}.minor{flex:1;border:1px solid var(--line);border-radius:11px;padding:9px;background:rgba(0,0,0,.1);color:var(--text);font-weight:650}.backdrop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:300px;overflow:auto;padding:2px}.backdrop-option{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:11px;background:rgba(0,0,0,.08);font-size:13px}.backdrop-option input{width:18px;height:18px;margin:0;accent-color:var(--accent)}.backdrop-swatch{width:24px;height:24px;flex:0 0 24px;border-radius:50%;border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.24)}.footer{position:fixed;z-index:8;left:0;right:0;bottom:70px;padding:12px 14px;background:linear-gradient(transparent,var(--bg) 30%)}.footer.hidden{display:none}.save{display:block;width:min(652px,100%);margin:auto;border:0;border-radius:14px;padding:14px;background:var(--accent);color:var(--accentText);font-weight:750;font-size:16px}.save:disabled{opacity:.45}.note{font-size:12px;color:var(--muted);margin:8px 2px 0}.pill{display:inline-block;border-radius:999px;padding:4px 8px;background:rgba(64,201,139,.13);color:var(--good);font-size:12px;font-weight:700}.error{color:var(--bad)}
     .counter{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;margin:8px 0 12px}.counter button{border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.12);color:var(--text);font-size:22px;font-weight:700}.counter input{text-align:center;font-weight:750}.history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.history-toolbar p{margin:0;color:var(--muted);font-size:13px}.reload{width:auto;padding:9px 12px}.history-list{display:grid;gap:10px}.history-more{width:100%;margin-top:12px}.history-card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:14px}.history-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.history-title{font-weight:760;font-size:16px}.history-market{color:var(--accent);font-size:12px;font-weight:750}.history-meta{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.history-chip{padding:5px 8px;border-radius:9px;background:rgba(127,145,170,.12);color:var(--muted);font-size:12px}.history-basis{font-size:13px;color:var(--muted);white-space:pre-wrap}.history-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.history-time{font-size:11px;color:var(--muted)}.history-open{border:0;border-radius:11px;padding:9px 12px;background:var(--accent);color:var(--accentText);font-weight:700}.empty{padding:42px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:18px}.bottom-nav{position:fixed;z-index:10;left:0;right:0;bottom:0;height:70px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;background:var(--card);background:color-mix(in srgb,var(--card) 94%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(16px)}.bottom-nav-inner{width:min(660px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.nav-button{border:0;border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.nav-button span{font-size:20px;line-height:1}.nav-button.active{color:var(--accent);background:rgba(47,128,237,.1)}
+    #preferences{min-width:0;margin:0;padding:0;border:0}
+    .row .switch{flex:0 0 46px;cursor:pointer}
+    .switch input{display:block;position:absolute;inset:0;opacity:0;height:100%;margin:0}
+    .switch input:focus-visible+.slider,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .percent{position:relative;min-width:0}
+    .percent input{padding-inline:32px;font-size:16px;appearance:textfield}
+    .percent input::-webkit-inner-spin-button{appearance:none}
+    .percent span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+    .counter button{min-height:44px}
+    .counter button:disabled{opacity:.45}
+    .backdrop-option[hidden]{display:none}
+    #status{max-width:652px;margin:0 auto 6px;text-align:center;background:var(--bg);font-size:13px}
+    #status:empty{display:none}
+    .closed{color:var(--muted);font-size:13px}
+    .wrap{padding-bottom:210px}
   </style>
 </head>
 <body>
@@ -18,34 +33,45 @@
   <section class="hero">
     <span class="pill">Gift Watch</span>
     <h1>Настройки мониторинга</h1>
-    <p>Изменяются только поля, которые ты тронул в этом приложении.</p>
+    <p>Выбери условия для уведомлений и сохрани изменения.</p>
   </section>
 
+  <fieldset id="preferences" disabled>
   <section class="card">
     <h2>Лимиты</h2>
-    <label class="sub">Максимальная стоимость</label>
-    <div class="price"><input id="max_lot" inputmode="decimal" placeholder="Оставить без изменений"><select id="max_lot_currency"><option value="ton">TON</option><option value="rub">₽</option></select></div>
-    <label class="sub">Минимальный floor</label>
-    <div class="price"><input id="min_floor" inputmode="decimal" placeholder="Оставить без изменений"><select id="min_floor_currency"><option value="ton">TON</option><option value="rub">₽</option></select></div>
+    <label class="sub" for="max_lot">Максимальная стоимость</label>
+    <div class="price"><input id="max_lot" inputmode="decimal" placeholder="Введите сумму"><select id="max_lot_currency"><option value="ton">TON</option><option value="rub">₽</option></select></div>
+    <label class="sub" for="min_floor">Минимальный floor</label>
+    <div class="price"><input id="min_floor" inputmode="decimal" placeholder="Введите сумму"><select id="min_floor_currency"><option value="ton">TON</option><option value="rub">₽</option></select></div>
   </section>
 
   <section class="card">
     <h2>Площадки</h2>
-    <div class="row"><label>Tonnel</label><label class="switch"><input id="source_tonnel" type="checkbox" checked><span class="slider"></span></label></div>
-    <div class="row"><label>Portals</label><label class="switch"><input id="source_portals" type="checkbox" checked><span class="slider"></span></label></div>
-    <div class="row"><label>MRKT</label><label class="switch"><input id="source_mrkt" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><span>Tonnel</span><span class="closed" style="margin-left:auto">Площадка закрыта</span></div>
+    <div class="row"><label for="source_portals">Portals</label><label class="switch"><input id="source_portals" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="source_mrkt">MRKT<span class="sub">Для получения офферов нужен ключ Swift Gifts у бота</span></label><label class="switch"><input id="source_mrkt" type="checkbox" checked><span class="slider"></span></label></div>
   </section>
 
   <section class="card">
     <h2>Основания и уведомления</h2>
-    <div class="row"><label>Floor коллекции</label><label class="switch"><input id="feature_collection_basis" type="checkbox"><span class="slider"></span></label></div>
-    <div class="row"><label>Floor модели</label><label class="switch"><input id="feature_model_basis" type="checkbox" checked><span class="slider"></span></label></div>
-    <div class="row"><label>Разрешённый фон</label><label class="switch"><input id="feature_backdrop_basis" type="checkbox" checked><span class="slider"></span></label></div>
-    <div class="row"><label>Красивый номер</label><label class="switch"><input id="feature_beautiful_number" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="feature_collection_basis">Floor коллекции</label><label class="switch"><input id="feature_collection_basis" type="checkbox"><span class="slider"></span></label></div>
+    <div class="row"><label for="feature_model_basis">Floor модели</label><label class="switch"><input id="feature_model_basis" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="feature_backdrop_basis">Разрешённый фон</label><label class="switch"><input id="feature_backdrop_basis" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="feature_beautiful_number">Красивый номер</label><label class="switch"><input id="feature_beautiful_number" type="checkbox" checked><span class="slider"></span></label></div>
     <label class="sub" for="beautiful_number_max_distinct_digits">Максимум разных цифр в номере</label>
     <div class="counter"><button id="beautiful_number_minus" type="button" aria-label="Уменьшить">−</button><input id="beautiful_number_max_distinct_digits" type="number" min="1" max="10" value="3"><button id="beautiful_number_plus" type="button" aria-label="Увеличить">+</button></div>
-    <div class="row"><label>Монохром</label><label class="switch"><input id="feature_monochrome" type="checkbox" checked><span class="slider"></span></label></div>
-    <div class="row"><label>Ежедневный отчёт<span class="sub">По московскому времени</span></label><label class="switch"><input id="feature_daily_report" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="feature_monochrome">Монохром</label><label class="switch"><input id="feature_monochrome" type="checkbox" checked><span class="slider"></span></label></div>
+    <label class="sub" for="monochrome_min_score">Минимальное совпадение цветов модели и фона</label>
+    <div class="counter">
+      <button id="mono_minus" type="button" aria-label="Уменьшить порог монохрома">−</button>
+      <div class="percent">
+        <input id="monochrome_min_score" type="number" inputmode="numeric" min="0" max="100" step="1" value="80" required aria-describedby="mono_help">
+        <span aria-hidden="true">%</span>
+      </div>
+      <button id="mono_plus" type="button" aria-label="Увеличить порог монохрома">+</button>
+    </div>
+    <p class="sub" id="mono_help">От 0 до 100%. Чем выше порог, тем ближе цвета. Оценка по изображению приблизительная.</p>
+    <div class="row"><label for="feature_daily_report">Ежедневный отчёт<span class="sub">По московскому времени</span></label><label class="switch"><input id="feature_daily_report" type="checkbox" checked><span class="slider"></span></label></div>
     <label class="sub" for="daily_report_hour">Час отчёта</label>
     <input id="daily_report_hour" type="number" min="0" max="23" value="21">
   </section>
@@ -60,11 +86,11 @@
 
   <section class="card">
     <h2>Улучшения внутри Telegram</h2>
-    <div class="row"><label>Выбранные цвета фона<span class="sub">Уведомлять, если выпал один из отмеченных цветов</span></label><label class="switch"><input id="feature_dark_upgrades" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="feature_dark_upgrades">Выбранные цвета фона<span class="sub">Уведомлять, если выпал один из отмеченных цветов</span></label><label class="switch"><input id="feature_dark_upgrades" type="checkbox" checked><span class="slider"></span></label></div>
     <input id="backdrop_search" type="search" placeholder="Найти цвет">
     <div class="backdrop-actions"><button id="backdrops_all" class="minor" type="button">Выбрать все</button><button id="backdrops_none" class="minor" type="button">Очистить</button></div>
     <div id="upgrade_backdrops" class="backdrop-grid"></div>
-    <div class="row"><label>Дорогие коллекции<span class="sub">Срабатывает при любом фоне</span></label><label class="switch"><input id="feature_valuable_upgrades" type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="row"><label for="feature_valuable_upgrades">Дорогие коллекции<span class="sub">Срабатывает при любом фоне</span></label><label class="switch"><input id="feature_valuable_upgrades" type="checkbox" checked><span class="slider"></span></label></div>
     <label class="sub" for="upgrade_min_floor">Минимальный floor коллекции</label>
     <div class="price"><input id="upgrade_min_floor" inputmode="decimal" value="10"><span class="unit">TON</span></div>
   </section>
@@ -84,7 +110,7 @@
       <label>Фоны<textarea id="backdrops_deny"></textarea></label>
     </div></div>
   </section>
-  <p id="status" class="note"></p>
+  </fieldset>
 </section>
 
 <section id="view_upgrades" class="app-view">
@@ -95,13 +121,13 @@
 </section>
 
 <section id="view_offers" class="app-view">
-  <section class="hero"><span class="pill">История</span><h1>Офферы</h1><p>Подходящие лоты с Tonnel, Portals и MRKT.</p></section>
+  <section class="hero"><span class="pill">История</span><h1>Офферы</h1><p>Лоты, о которых бот уже присылал уведомления.</p></section>
   <div class="history-toolbar"><p>По 100 записей</p><button class="minor reload" data-reload="offer" type="button">Обновить</button></div>
   <div id="history_offers" class="history-list"><div class="empty">Загрузка…</div></div>
   <button class="minor history-more" data-more="offer" type="button" hidden>Показать ещё</button>
 </section>
 </main>
-<div id="save_footer" class="footer"><button id="save" class="save" disabled>Сохранить изменения</button></div>
+<div id="save_footer" class="footer"><p id="status" role="status" aria-live="polite" class="note"></p><button id="save" class="save" disabled>Сохранить изменения</button></div>
 <nav class="bottom-nav" aria-label="Разделы"><div class="bottom-nav-inner">
   <button class="nav-button active" data-view="settings" type="button"><span>⚙️</span>Настройки</button>
   <button class="nav-button" data-view="upgrades" type="button"><span>✨</span>Улучшения</button>
@@ -113,11 +139,29 @@
   if (tg) { tg.ready(); tg.expand(); }
   const HISTORY_API='https://tekqdsrukdaijmdpafpi.supabase.co/functions/v1/gift-watch-history';
   const fragment=new URLSearchParams(location.hash.slice(1));
-  let historyToken=fragment.get('history')||localStorage.getItem('giftwatch_history_token')||'';
-  function cloudStorageSet(key,value){try{if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(key,value,()=>{})}catch(_){}}
-  function cloudStorageGet(key,callback){try{if(tg&&tg.CloudStorage)tg.CloudStorage.getItem(key,callback)}catch(_){}}
-  if(historyToken){localStorage.setItem('giftwatch_history_token',historyToken);cloudStorageSet('giftwatch_history_token',historyToken);history.replaceState(null,'',location.pathname+location.search)}
-  else cloudStorageGet('giftwatch_history_token',(err,value)=>{if(!err&&value){historyToken=value;localStorage.setItem('giftwatch_history_token',value)}});
+  const tokenKey='giftwatch_history_token';
+  const userId=tg?.initDataUnsafe?.user?.id;
+  const localKey=userId ? tokenKey+'_'+userId : tokenKey;
+  async function resolveToken(){
+    const token=fragment.get('history');
+    if(token){
+      history.replaceState(null,'',location.pathname+location.search);
+      try{localStorage.setItem(localKey,token)}catch(_){}
+      try{tg?.CloudStorage?.setItem(tokenKey,token,()=>{})}catch(_){}
+      return token;
+    }
+    try{const saved=localStorage.getItem(localKey);if(saved)return saved}catch(_){}
+    if(!tg?.CloudStorage)return '';
+    return new Promise(resolve=>{
+      const timer=setTimeout(()=>resolve(''),4000);
+      try{tg.CloudStorage.getItem(tokenKey,(err,value)=>{
+        clearTimeout(timer);
+        resolve(err?'':value||'');
+      })}catch(_){clearTimeout(timer);resolve('')}
+    });
+  }
+  let historyToken='';
+  const tokenReady=resolveToken().then(value=>{historyToken=value});
   const BACKDROPS = [
     'Black','Onyx Black','Gunmetal','Battleship Grey','Feldgrau','Steel Grey','Roman Silver','Platinum','Ivory White','Desert Sand',
     'Cappuccino','Seal Brown','Chocolate','Chestnut','Rosewood','Burgundy','Carmine','Fire Engine','Tomato','Burnt Sienna','Copper',
@@ -152,17 +196,8 @@
   };
   let listingBackdropSelection = new Set(['Black','Onyx Black','Gunmetal','Midnight Blue']);
   let backdropSelection = new Set(['Black','Onyx Black']);
-  const dirty = new Set();
-  const stateIds = [
-    'max_lot','min_floor',
-    'source_tonnel','source_portals','source_mrkt','feature_collection_basis',
-    'feature_model_basis','feature_backdrop_basis','feature_beautiful_number',
-    'feature_monochrome','feature_dark_upgrades','feature_valuable_upgrades','feature_daily_report',
-    'daily_report_hour','beautiful_number_max_distinct_digits','max_lot_currency','min_floor_currency',
-    'upgrade_min_floor',
-    'collections_allow','collections_deny','models_allow','models_deny',
-    'backdrops_allow','backdrops_deny'
-  ];
+  const preferences=document.getElementById('preferences');
+  let loadedSettings=null;
   const save = document.getElementById('save');
   const loadedHistory={offer:false,upgrade:false};
   const historyItems={offer:[],upgrade:[]};
@@ -186,6 +221,7 @@
     })
   }
   async function loadHistory(kind,force=false,more=false){
+    await tokenReady;
     const root=document.getElementById(kind==='offer'?'history_offers':'history_upgrades');if(loadedHistory[kind]&&!force&&!more)return;
     if(!historyToken){root.innerHTML='<div class="empty">Открой Mini App кнопкой из бота, чтобы загрузить личную историю.</div>';return}
     if(!more)root.innerHTML='<div class="empty">Загрузка…</div>';
@@ -194,25 +230,39 @@
   }
   function showView(name){document.querySelectorAll('.app-view').forEach(x=>x.classList.toggle('active',x.id==='view_'+name));document.querySelectorAll('.nav-button').forEach(x=>x.classList.toggle('active',x.dataset.view===name));document.getElementById('save_footer').classList.toggle('hidden',name!=='settings');if(name==='offers')loadHistory('offer');if(name==='upgrades')loadHistory('upgrade');window.scrollTo({top:0,behavior:'auto'})}
   document.querySelectorAll('.nav-button').forEach(button=>button.onclick=()=>showView(button.dataset.view));document.querySelectorAll('[data-reload]').forEach(button=>button.onclick=()=>loadHistory(button.dataset.reload,true));document.querySelectorAll('[data-more]').forEach(button=>button.onclick=()=>loadHistory(button.dataset.more,false,true));
-  function mark(group){ dirty.add(group); save.disabled=false; }
+  function mark(){
+    if(!loadedSettings||preferences.disabled)return;
+    save.disabled=false;
+    document.getElementById('status').textContent='';
+  }
   document.querySelectorAll('input,select,textarea').forEach(el => {
     if(el.id==='backdrop_search'||el.id==='listing_backdrop_search')return;
     el.addEventListener('change', () => mark(el.id.includes('_allow')||el.id.includes('_deny') ? 'filters' : el.id));
-    if (el.tagName==='TEXTAREA' || ['max_lot','min_floor','upgrade_min_floor'].includes(el.id)) el.addEventListener('input', () => mark(el.id.includes('_allow')||el.id.includes('_deny') ? 'filters' : el.id));
+    if (el.tagName==='TEXTAREA' || el.type==='number' || ['max_lot','min_floor','upgrade_min_floor'].includes(el.id)) el.addEventListener('input', () => mark(el.id.includes('_allow')||el.id.includes('_deny') ? 'filters' : el.id));
   });
   document.querySelectorAll('.tab').forEach(button => button.onclick=()=>{
     document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===button));
     document.querySelectorAll('.filter-panel').forEach(x=>x.classList.toggle('active',x.dataset.panel===button.dataset.mode));
   });
-  function stepBeautifulNumber(delta){const input=document.getElementById('beautiful_number_max_distinct_digits');const value=Math.max(1,Math.min(10,(Number(input.value)||3)+delta));input.value=String(value);input.dispatchEvent(new Event('change',{bubbles:true}))}
-  document.getElementById('beautiful_number_minus').onclick=()=>stepBeautifulNumber(-1);
-  document.getElementById('beautiful_number_plus').onclick=()=>stepBeautifulNumber(1);
+  function bindCounter(id,minus,plus){
+    const input=document.getElementById(id);
+    function step(delta){
+      const base=Number.isFinite(input.valueAsNumber)?input.valueAsNumber:Number(input.defaultValue);
+      input.value=Math.max(Number(input.min),Math.min(Number(input.max),Math.round(base)+delta));
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    document.getElementById(minus).onclick=()=>step(-1);
+    document.getElementById(plus).onclick=()=>step(1);
+  }
+  bindCounter('beautiful_number_max_distinct_digits','beautiful_number_minus','beautiful_number_plus');
+  bindCounter('monochrome_min_score','mono_minus','mono_plus');
   function lines(id){return [...new Set(document.getElementById(id).value.split('\n').map(x=>x.trim()).filter(Boolean))];}
   function renderBackdropPicker(searchId,rootId,selection,settingKey){
     const query=document.getElementById(searchId).value.trim().toLocaleLowerCase();
     const root=document.getElementById(rootId);root.textContent='';
-    BACKDROPS.filter(name=>name.toLocaleLowerCase().includes(query)).forEach(name=>{
+    BACKDROPS.forEach(name=>{
       const label=document.createElement('label');label.className='backdrop-option';
+      label.hidden=!name.toLowerCase().includes(query);
       const input=document.createElement('input');input.type='checkbox';input.checked=selection.has(name);
       input.addEventListener('change',()=>{input.checked?selection.add(name):selection.delete(name);mark(settingKey)});
       const swatch=document.createElement('span');swatch.className='backdrop-swatch';swatch.setAttribute('aria-hidden','true');
@@ -222,19 +272,21 @@
     });
   }
   function renderBackdrops(){renderBackdropPicker('listing_backdrop_search','listing_backdrops',listingBackdropSelection,'listing_backdrops');renderBackdropPicker('backdrop_search','upgrade_backdrops',backdropSelection,'upgrade_backdrops')}
-  function snapshot(){const out={};stateIds.forEach(id=>{const e=document.getElementById(id);out[id]=e.type==='checkbox'?e.checked:e.value});out.listing_backdrops=[...listingBackdropSelection];out.upgrade_backdrops=[...backdropSelection];return out;}
-  function restore(raw){try{const data=JSON.parse(raw||'{}');stateIds.forEach(id=>{if(!(id in data))return;const e=document.getElementById(id);if(e.type==='checkbox')e.checked=!!data[id];else e.value=data[id]});if(Array.isArray(data.listing_backdrops))listingBackdropSelection=new Set(data.listing_backdrops.filter(x=>BACKDROPS.includes(x)));if(Array.isArray(data.upgrade_backdrops))backdropSelection=new Set(data.upgrade_backdrops.filter(x=>BACKDROPS.includes(x)));renderBackdrops();}catch(_){}}
-  document.getElementById('listing_backdrop_search').addEventListener('input',renderBackdrops);
-  document.getElementById('backdrop_search').addEventListener('input',renderBackdrops);
+  for(const [search,grid] of [['listing_backdrop_search','listing_backdrops'],['backdrop_search','upgrade_backdrops']]){
+    document.getElementById(search).addEventListener('input',event=>{
+      const query=event.target.value.trim().toLowerCase();
+      for(const row of document.getElementById(grid).children)row.hidden=!row.textContent.toLowerCase().includes(query);
+    });
+  }
   document.getElementById('listing_backdrops_all').onclick=()=>{listingBackdropSelection=new Set(BACKDROPS);renderBackdrops();mark('listing_backdrops')};
   document.getElementById('listing_backdrops_none').onclick=()=>{listingBackdropSelection.clear();renderBackdrops();mark('listing_backdrops')};
   document.getElementById('backdrops_all').onclick=()=>{backdropSelection=new Set(BACKDROPS);renderBackdrops();mark('upgrade_backdrops')};
   document.getElementById('backdrops_none').onclick=()=>{backdropSelection.clear();renderBackdrops();mark('upgrade_backdrops')};
   const DEFAULT_SETTINGS={
     prices:{max_lot:{value:'2000',currency:'rub'},min_floor:{value:'1000',currency:'rub'},upgrade_min_floor:{value:'10',currency:'ton'}},
-    sources:{tonnel:true,portals:true,mrkt:true},
+    sources:{tonnel:false,portals:true,mrkt:true},
     features:{collection_basis:false,model_basis:true,backdrop_basis:true,beautiful_number:true,monochrome:true,dark_upgrades:true,valuable_upgrades:true,daily_report:true},
-    numbers:{daily_report_hour:21,beautiful_number_max_distinct_digits:3},listing_backdrops:['Black','Onyx Black','Gunmetal','Midnight Blue'],upgrade_backdrops:['Black','Onyx Black'],
+    numbers:{monochrome_min_score:80,daily_report_hour:21,beautiful_number_max_distinct_digits:3},listing_backdrops:['Black','Onyx Black','Gunmetal','Midnight Blue'],upgrade_backdrops:['Black','Onyx Black'],
     filters:{collections:{allow:[],deny:[]},models:{allow:[],deny:[]},backdrops:{allow:[],deny:[]}}
   };
   function mergedSettings(value){
@@ -245,44 +297,99 @@
   function applySettings(value){
     const settings=mergedSettings(value);
     for(const name of ['max_lot','min_floor','upgrade_min_floor']){const entry=settings.prices[name]||{};document.getElementById(name).value=entry.value??'';if(name!=='upgrade_min_floor')document.getElementById(name+'_currency').value=entry.currency||'rub'}
-    for(const name of ['tonnel','portals','mrkt'])document.getElementById('source_'+name).checked=settings.sources[name]!==false;
+    for(const name of ['portals','mrkt'])document.getElementById('source_'+name).checked=settings.sources[name]!==false;
     for(const name of ['collection_basis','model_basis','backdrop_basis','beautiful_number','monochrome','dark_upgrades','valuable_upgrades','daily_report'])document.getElementById('feature_'+name).checked=settings.features[name]!==false;
+    document.getElementById('monochrome_min_score').value=settings.numbers.monochrome_min_score;
     document.getElementById('daily_report_hour').value=settings.numbers.daily_report_hour;
     document.getElementById('beautiful_number_max_distinct_digits').value=settings.numbers.beautiful_number_max_distinct_digits;
     listingBackdropSelection=new Set(settings.listing_backdrops.filter(x=>BACKDROPS.includes(x)));
     backdropSelection=new Set(settings.upgrade_backdrops.filter(x=>BACKDROPS.includes(x)));
     for(const scope of ['collections','models','backdrops'])for(const mode of ['allow','deny'])document.getElementById(scope+'_'+mode).value=(settings.filters[scope][mode]||[]).join('\n');
-    renderBackdrops();dirty.clear();save.disabled=true;
+    renderBackdrops();save.disabled=true;
   }
   function currentSettings(){
-    const settings={prices:{},sources:{},features:{},numbers:{},listing_backdrops:[...listingBackdropSelection],upgrade_backdrops:[...backdropSelection],filters:{}};
+    const settings={...loadedSettings,prices:{...loadedSettings.prices},sources:{...loadedSettings.sources,tonnel:false},features:{...loadedSettings.features},numbers:{...loadedSettings.numbers},listing_backdrops:[...listingBackdropSelection],upgrade_backdrops:[...backdropSelection],filters:{}};
     for(const name of ['max_lot','min_floor','upgrade_min_floor'])settings.prices[name]={value:document.getElementById(name).value.trim().replace(',','.'),currency:name==='upgrade_min_floor'?'ton':document.getElementById(name+'_currency').value};
-    for(const name of ['tonnel','portals','mrkt'])settings.sources[name]=document.getElementById('source_'+name).checked;
+    for(const name of ['portals','mrkt'])settings.sources[name]=document.getElementById('source_'+name).checked;
     for(const name of ['collection_basis','model_basis','backdrop_basis','beautiful_number','monochrome','dark_upgrades','valuable_upgrades','daily_report'])settings.features[name]=document.getElementById('feature_'+name).checked;
-    settings.numbers.daily_report_hour=Number(document.getElementById('daily_report_hour').value);
-    settings.numbers.beautiful_number_max_distinct_digits=Number(document.getElementById('beautiful_number_max_distinct_digits').value);
+    for(const key of ['monochrome_min_score','daily_report_hour','beautiful_number_max_distinct_digits']){
+      settings.numbers[key]=document.getElementById(key).valueAsNumber;
+    }
     for(const scope of ['collections','models','backdrops'])settings.filters[scope]={allow:lines(scope+'_allow'),deny:lines(scope+'_deny')};
     return settings;
   }
   function settingsError(settings){
     for(const name of ['max_lot','min_floor','upgrade_min_floor']){const entry=settings.prices[name];const amount=Number(entry.value);if(entry.value===''||!Number.isFinite(amount)||amount<0)return 'Проверь числовые лимиты.';if(name==='max_lot'&&amount<=0)return 'Максимальная стоимость должна быть больше нуля.';if(entry.currency==='rub'&&!Number.isInteger(amount))return 'Сумму в рублях укажи целым числом.'}
+    for(const filters of Object.values(settings.filters)){
+      for(const terms of [filters.allow,filters.deny]){
+        if(terms.length>200)return 'В одном списке может быть до 200 значений.';
+        if(terms.some(term=>term.length>120))return 'Сократи каждое значение фильтра до 120 символов.';
+      }
+    }
+    const score=settings.numbers.monochrome_min_score;
+    if(!Number.isInteger(score)||score<0||score>100)return 'Для монохрома укажи целое число от 0 до 100%.';
     const digits=settings.numbers.beautiful_number_max_distinct_digits;if(!Number.isInteger(digits)||digits<1||digits>10)return 'Количество разных цифр должно быть от 1 до 10.';const hour=settings.numbers.daily_report_hour;if(!Number.isInteger(hour)||hour<0||hour>23)return 'Час отчёта должен быть от 0 до 23.';return '';
   }
-  async function loadSettings(){
-    const status=document.getElementById('status');applySettings(DEFAULT_SETTINGS);
-    if(!historyToken){status.textContent='Открой Mini App кнопкой из бота, чтобы загрузить настройки.';status.className='note error';return}
-    status.textContent='Загрузка настроек…';status.className='note';
-    try{const response=await fetch(HISTORY_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'settings_read',token:historyToken})});if(!response.ok)throw new Error(String(response.status));const data=await response.json();applySettings(data.settings);status.textContent='Настройки загружены.';localStorage.setItem('giftwatch_form_v2',JSON.stringify(currentSettings()))}catch(_){const cached=localStorage.getItem('giftwatch_form_v2');if(cached)try{applySettings(JSON.parse(cached))}catch(_error){}status.textContent='Не удалось загрузить настройки. Открой Mini App заново через кнопку бота.';status.className='note error'}
+  const statusLine=document.getElementById('status');
+  function notice(text,error=false){
+    statusLine.className=error?'note error':'note';
+    statusLine.textContent=text;
   }
-  renderBackdrops();loadSettings();
+  async function requestSettings(body){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    try{
+      const response=await fetch(HISTORY_API,{method:'POST',headers:{'content-type':'application/json'},body,signal:controller.signal});
+      if(!response.ok)throw new Error(String(response.status));
+      return await response.json();
+    }finally{clearTimeout(timeout)}
+  }
+  async function loadSettings(){
+    preferences.disabled=true;
+    save.disabled=true;
+    notice('Загрузка настроек…');
+    await tokenReady;
+    if(!historyToken){
+      applySettings(DEFAULT_SETTINGS);
+      notice('Открой Mini App кнопкой из бота, чтобы изменить настройки.',true);
+      return;
+    }
+    try{
+      const data=await requestSettings(JSON.stringify({action:'settings_read',token:historyToken}));
+      if(!data.settings||Array.isArray(data.settings)||typeof data.settings!=='object')throw new Error('settings');
+      applySettings(data.settings);
+      loadedSettings=data.settings;
+      preferences.disabled=false;
+      save.textContent='Сохранить изменения';
+      notice('');
+    }catch(_){
+      notice('Настройки не загрузились. Твои значения сохранены.',true);
+      save.textContent='Повторить загрузку';
+      save.disabled=false;
+    }
+  }
   save.onclick=async()=>{
-    const status=document.getElementById('status');const settings=currentSettings();const payload=JSON.stringify({action:'settings_save',token:historyToken,settings});
-    if(!historyToken){status.textContent='Открой Mini App кнопкой из бота.';status.className='note error';return}
-    const validation=settingsError(settings);if(validation){status.textContent=validation;status.className='note error';return}
-    if(new TextEncoder().encode(payload).length>48000){status.textContent='Списки слишком длинные для одного сохранения.';status.className='note error';return}
-    save.disabled=true;status.textContent='Сохраняю…';status.className='note';
-    try{const response=await fetch(HISTORY_API,{method:'POST',headers:{'content-type':'application/json'},body:payload});if(!response.ok)throw new Error(String(response.status));localStorage.setItem('giftwatch_form_v2',JSON.stringify(settings));dirty.clear();status.textContent='Сохранено. Бот применит изменения в течение 10 секунд.';tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success')}catch(_){save.disabled=false;status.textContent='Не удалось сохранить. Попробуй ещё раз.';status.className='note error'}
+    if(!loadedSettings)return loadSettings();
+    const settings=currentSettings();
+    const validation=settingsError(settings);
+    if(validation){notice(validation,true);return}
+    const payload=JSON.stringify({action:'settings_save',token:historyToken,settings});
+    if(new TextEncoder().encode(payload).length>48000){notice('Списки слишком длинные для одного сохранения.',true);return}
+    preferences.disabled=true;
+    save.disabled=true;
+    notice('Сохраняю…');
+    try{
+      const result=await requestSettings(payload);
+      if(result.ok!==true)throw new Error('save');
+      loadedSettings=settings;
+      notice('Настройки сохранены.');
+      try{tg?.HapticFeedback?.notificationOccurred('success')}catch(_){}
+    }catch(_){
+      save.disabled=false;
+      notice('Не удалось подтвердить сохранение. Попробуй ещё раз.',true);
+    }finally{preferences.disabled=false}
   };
+  loadSettings();
 </script>
 </body>
 </html>

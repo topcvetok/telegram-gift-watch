@@ -1,0 +1,39 @@
+name: Portals and monochrome check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check public listings and colour matching without sending alerts
+        run: |
+          python - <<'PY'
+          import sqlite3
+          import portals_watch as portals
+          from monochrome import estimate
+
+          with sqlite3.connect(":memory:") as db, portals.requests.Session(
+              impersonate="chrome", curl_options={portals.CurlOpt.HTTP_VERSION: portals.CurlHttpVersion.V1_1}
+          ) as session:
+              gifts = portals.fetch_listings(session, sort="listed_at desc", limit=20)
+              print(f"Portals listings: {len(gifts)}")
+              for item in gifts[:5]:
+                  score = estimate(item, db, {})
+                  if score is not None:
+                      print(f"Model/backdrop score: {score}%")
+                      break
+              else:
+                  raise SystemExit("No model could be scored")
+          PY

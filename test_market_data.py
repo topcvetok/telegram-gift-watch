@@ -22,7 +22,7 @@ class MarketDataTests(unittest.TestCase):
                 (row["market"], row["model_floor"])
                 for row in enriched["market_floors"]
             ],
-            [("Tonnel", Decimal("9.1")), ("Portals", None), ("MRKT", None)],
+            [("Tonnel", Decimal("9.1"))],
         )
         self.assertTrue(enriched["market_floors"][0]["model_verified"])
         self.assertNotIn("collection_floor", enriched["market_floors"][0])
@@ -40,7 +40,7 @@ class MarketDataTests(unittest.TestCase):
                 (row["market"], row["model_floor"])
                 for row in enriched["market_floors"]
             ],
-            [("Tonnel", None), ("Portals", Decimal("9")), ("MRKT", None)],
+            [("Portals", Decimal("9"))],
         )
         self.assertTrue(all(
             "collection_floor" not in row for row in enriched["market_floors"]

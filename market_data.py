@@ -29,7 +29,9 @@ def complete_market_floors(item, result, db, config):
 
     floors = []
     for market in MARKETS:
-        row = direct.get(market, {"market": market})
+        if market not in direct:
+            continue
+        row = direct[market]
         row.setdefault("model_floor", None)
         row.setdefault("model_verified", False)
         floors.append(row)

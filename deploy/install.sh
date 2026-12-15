@@ -8,7 +8,7 @@ if [ "$(id -u)" -ne 0 ]; then
   echo "Запусти установщик от root." >&2
   exit 1
 fi
-if [ ! -f "$APP_DIR/tonnel_watch.py" ] || [ ! -f "$APP_DIR/secrets.json" ]; then
+if [ ! -f "$APP_DIR/portals_watch.py" ] || [ ! -f "$APP_DIR/secrets.json" ]; then
   echo "В $APP_DIR должны находиться код проекта и secrets.json." >&2
   exit 1
 fi

@@ -127,7 +127,7 @@ class UpgradeWatchTests(unittest.TestCase):
         }
         self.assertEqual(watch.candidate_reasons(candidate, config), [])
 
-    def test_collection_floor_uses_lowest_active_tonnel_listing(self):
+    def test_collection_floor_uses_lowest_active_portals_listing(self):
         book = [
             {"status": "forsale", "asset": "TON", "auction": False,
              "dutchAuctionData": None, "premarketData": None, "underLoan": False,
@@ -137,7 +137,7 @@ class UpgradeWatchTests(unittest.TestCase):
              "gift_id": 2, "price": "11.75"},
         ]
         with sqlite3.connect(":memory:") as db, \
-                patch.object(watch, "load_collection_book", return_value=book), \
+                patch("portals_watch.cached_book", return_value=[dict(row, name="Plush Pepe") for row in book]), \
                 patch(
                     "mrkt_watch.cached_book",
                     side_effect=AssertionError("MRKT floor must not be requested"),
@@ -146,7 +146,7 @@ class UpgradeWatchTests(unittest.TestCase):
                 watch.collection_floor_ton(
                     db, "Plush Pepe", {}, {"swift_api_key": "token"}
                 ),
-                (Decimal("11.75"), "Tonnel"),
+                (Decimal("11.75"), "Portals"),
             )
 
     def test_collection_floor_prefers_mrkt(self):
@@ -157,7 +157,7 @@ class UpgradeWatchTests(unittest.TestCase):
         ]
         with sqlite3.connect(":memory:") as db, \
                 patch("mrkt_watch.cached_book", return_value=mrkt_book) as mrkt, \
-                patch.object(watch, "load_collection_book") as tonnel:
+                patch("portals_watch.cached_book") as portals:
             self.assertEqual(
                 watch.collection_floor_ton(
                     db, "Plush Pepe", {"mrkt_floor_enabled": True},
@@ -166,7 +166,7 @@ class UpgradeWatchTests(unittest.TestCase):
                 (Decimal("9.5"), "MRKT"),
             )
         mrkt.assert_called_once()
-        tonnel.assert_not_called()
+        portals.assert_not_called()
 
     def test_alert_is_independent_per_chat_and_deduplicated(self):
         candidate = {

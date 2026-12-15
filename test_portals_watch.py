@@ -108,8 +108,6 @@ class PortalsTests(unittest.TestCase):
         result = {"rate": Decimal("100")}
         config = dict(self.config, mrkt_floor_enabled=True)
         with patch.object(
-                    watch, "tonnel_model_floor", return_value=Decimal("11"),
-                ), patch.object(
                     watch, "portals_model_floor", return_value=Decimal("12"),
                 ), patch.object(
                     watch, "mrkt_model_floor", return_value=Decimal("11.8"),
@@ -125,8 +123,7 @@ class PortalsTests(unittest.TestCase):
                 (row["market"], row["model_floor"])
                 for row in enriched["market_floors"]
             ],
-            [("Tonnel", Decimal("11")),
-             ("Portals", Decimal("12")),
+            [("Portals", Decimal("12")),
              ("MRKT", Decimal("11.8"))],
         )
 
@@ -135,8 +132,6 @@ class PortalsTests(unittest.TestCase):
         item = watch.portals_item(raw_gift())
         result = {"rate": Decimal("100")}
         with patch.object(
-                    watch, "tonnel_model_floor", return_value=Decimal("11"),
-                ), patch.object(
                     watch, "portals_model_floor", return_value=Decimal("12"),
                 ), patch.object(
                     watch, "mrkt_model_floor",
@@ -149,9 +144,9 @@ class PortalsTests(unittest.TestCase):
                 portals_session=Mock(), swift_session=Mock(),
             )
         floors = {row["market"]: row["model_floor"] for row in enriched["market_floors"]}
-        self.assertEqual(floors["Tonnel"], Decimal("11"))
+        self.assertNotIn("Tonnel", floors)
         self.assertEqual(floors["Portals"], Decimal("12"))
-        self.assertIsNone(floors["MRKT"])
+        self.assertNotIn("MRKT", floors)
 
     def test_cached_book_restores_decimal_prices(self):
         db = sqlite3.connect(":memory:")
@@ -248,6 +243,32 @@ class PortalsTests(unittest.TestCase):
             send.call_args.kwargs["button_url"],
             "https://t.me/portals/market?startapp=gift_p1",
         )
+
+    def test_relaxed_mono_is_sent_only_to_matching_profile(self):
+        db = sqlite3.connect(":memory:")
+        item = watch.portals_item(raw_gift(price="11.5"))
+        config = dict(self.config, collection_basis_enabled=False, model_basis_enabled=False,
+                      backdrop_basis_enabled=False, beautiful_number_enabled=False, monochrome_enabled=True)
+        profiles = [(str(n), dict(config, monochrome_min_score=n)) for n in (80, 81)]
+        book = [watch.portals_item(raw_gift(f"x{i}", "10")) for i in range(3)]
+        diagnostics = {}
+        with (
+            patch.object(watch, "active_profiles", return_value=profiles),
+            patch.object(watch, "load_rate", return_value=Decimal("100")),
+            patch.object(watch, "cached_book", return_value=book),
+            patch.object(watch, "collection_stats", return_value={}),
+            patch("special_traits.cached_monochrome_score", return_value=80),
+            patch.object(watch, "telegram", return_value=42) as send,
+        ):
+            self.assertEqual(watch.process_listing(
+                item, config, {}, db, Mock(), "", diagnostics=diagnostics,
+            ), 1)
+        send.assert_called_once()
+        self.assertEqual(send.call_args.args[0]["chat_id"], "80")
+        self.assertIn("монохром ≈80%", send.call_args.args[1])
+        self.assertNotIn("Tonnel", send.call_args.args[1])
+        self.assertEqual(diagnostics["mono_low"], 1)
+        self.assertEqual(diagnostics["mono_match"], 1)
 
     def test_listing_is_scored_with_model_and_allowed_backdrop(self):
         db = sqlite3.connect(":memory:")

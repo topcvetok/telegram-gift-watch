@@ -29,15 +29,12 @@ from runtime_settings import (
 )
 from special_traits import apply_special_bases
 from tonnel_watch import (
-    SourceRateLimited,
     allowed_backdrop,
     apply_sales_evidence,
     best_score,
     decimal,
     eligible,
-    fetch_collection,
     load_rate,
-    load_variant_books,
     slug,
 )
 
@@ -46,6 +43,7 @@ API_URL = "https://portal-market.com/api"
 APP_URL = "https://t.me/portals/market"
 PORTALS_REQUEST_INTERVAL = 1.2
 _LAST_PORTALS_REQUEST = 0.0
+_PORTALS_PAUSED_UNTIL = 0.0
 
 
 class PortalsRateLimited(RuntimeError):
@@ -67,7 +65,9 @@ def headers(token=""):
 
 
 def request(session, path, *, params=None, token="", attempts=1):
-    global _LAST_PORTALS_REQUEST
+    global _LAST_PORTALS_REQUEST, _PORTALS_PAUSED_UNTIL
+    if time.monotonic() < _PORTALS_PAUSED_UNTIL:
+        raise PortalsRateLimited(int(_PORTALS_PAUSED_UNTIL - time.monotonic()) + 1)
     last_status = None
     for attempt in range(attempts):
         try:
@@ -89,6 +89,7 @@ def request(session, path, *, params=None, token="", attempts=1):
                     delay = int(response.headers.get("retry-after", "30"))
                 except (TypeError, ValueError):
                     delay = 30
+                _PORTALS_PAUSED_UNTIL = time.monotonic() + max(5, delay)
                 raise PortalsRateLimited(delay)
             if response.status_code not in (500, 502, 503, 504):
                 break
@@ -390,20 +391,6 @@ def comparable_model_floor(item, model_book, config):
     return lowest_floor(item, model_book)
 
 
-def tonnel_model_floor(item, result, config, db):
-    tonnel_config = dict(config)
-    tonnel_config.setdefault("collection_floor_cache_seconds", 20)
-    tonnel_config.setdefault("variant_cache_seconds", 20)
-    tonnel_config.setdefault("variant_workers", 1)
-    model_item = dict(item, backdrop=None)
-    model_books = load_variant_books(
-        db, item["name"], [model_item], result["rate"], tonnel_config, [1],
-        force_keys=[("model", item.get("model"))],
-    )
-    model_book = model_books.get(("model", item.get("model")), [])
-    return comparable_model_floor(item, model_book, config)
-
-
 def portals_model_floor(item, config, db, session, token):
     model_book = []
     if item.get("model"):
@@ -437,12 +424,6 @@ def add_portals_floor(
     enriched = dict(result)
     floors = []
     stats = {}
-
-    try:
-        model_floor = tonnel_model_floor(item, enriched, config, db)
-        floors.append({"market": "Tonnel", "model_floor": model_floor})
-    except (RuntimeError, SourceRateLimited):
-        pass
 
     token = str(
         portals_token if portals_token is not None else secrets.get("portals_token", "")
@@ -498,26 +479,6 @@ def add_portals_floor(
         item, enriched, db, config,
         portals_sales_24h=stats.get("sales_24h_count", 0),
     )
-
-
-def tonnel_comparable_floor(item, result, config):
-    scope = result.get("basis_scope", "collection")
-    attributes = None
-    minimum = config["min_comparables"]
-    spread = config["floor_cluster_max_spread_fraction"]
-    if scope == "model":
-        attributes = {"model": result.get("basis_trait")}
-        minimum = config["variant_min_comparables"]
-        spread = config["variant_floor_cluster_max_spread_fraction"]
-    elif scope == "backdrop":
-        attributes = {"backdrop": result.get("basis_trait")}
-        minimum = config["variant_min_comparables"]
-        spread = config["variant_floor_cluster_max_spread_fraction"]
-    book = fetch_collection(
-        item["name"], {"price": 1, "gift_id": -1},
-        max(int(minimum) + 2, int(config.get("floor_limit", 12))), attributes,
-    )
-    return stable_floor(item, book, minimum, spread)
 
 
 def portals_scoring_config(config):
@@ -592,6 +553,39 @@ def send_if_new_price(item, result, config, secrets, db, send=True, *, chat_id=N
     return True
 
 
+def listing_books(item, profiles, config, db, session, token):
+    """Fetch only the Portals comparables needed by at least one recipient."""
+    collection_book = []
+    if any(feature_enabled(user_config, "collection_basis") for _, user_config in profiles):
+        collection_book = cached_book(
+            db, session, token, collection=item["name"],
+            collection_id=item.get("collection_id") or None, config=config
+        )
+    variant_books = {}
+    needs_model = any(
+        feature_enabled(user_config, "model_basis")
+        or feature_enabled(user_config, "beautiful_number")
+        or feature_enabled(user_config, "monochrome")
+        for _, user_config in profiles
+    )
+    if item.get("model") and needs_model:
+        variant_books[("model", item["model"])] = cached_book(
+            db, session, token, collection=item["name"],
+            collection_id=item.get("collection_id") or None,
+            model=item["model"], config=config
+        )
+    if any(
+        feature_enabled(user_config, "backdrop_basis") and allowed_backdrop(item.get("backdrop"), user_config)
+        for _, user_config in profiles
+    ):
+        variant_books[("backdrop", item["backdrop"])] = cached_book(
+            db, session, token, collection=item["name"],
+            collection_id=item.get("collection_id") or None,
+            backdrop=item["backdrop"], config=config
+        )
+    return collection_book, variant_books
+
+
 def process_listing(
         item, config, secrets, db, session, token, send=True, diagnostics=None):
     rate = load_rate(db)
@@ -615,43 +609,12 @@ def process_listing(
             reason = "filtered_lists" if not allowed_profiles else "over_budget"
             diagnostics[reason] = diagnostics.get(reason, 0) + 1
         return 0
-    collection_book = []
-    if any(feature_enabled(user_config, "collection_basis") for _, user_config in profiles):
-        collection_book = cached_book(
-            db, session, token, collection=item["name"],
-            collection_id=item.get("collection_id") or None, config=config
-        )
-    variant_books = {}
-    needs_model = any(
-        feature_enabled(user_config, "model_basis")
-        or feature_enabled(user_config, "beautiful_number")
-        or feature_enabled(user_config, "monochrome")
-        for _, user_config in profiles
-    )
-    if item.get("model") and needs_model:
-        variant_books[("model", item["model"])] = cached_book(
-            db, session, token, collection=item["name"],
-            collection_id=item.get("collection_id") or None,
-            model=item["model"], config=config
-        )
-    needs_backdrop = any(
-        feature_enabled(user_config, "backdrop_basis")
-        for _, user_config in profiles
-    )
-    if needs_backdrop and any(
-        allowed_backdrop(item.get("backdrop"), user_config)
-        for _, user_config in profiles
-    ):
-        variant_books[("backdrop", item["backdrop"])] = cached_book(
-            db, session, token, collection=item["name"],
-            collection_id=item.get("collection_id") or None,
-            backdrop=item["backdrop"], config=config
-        )
+    collection_book, variant_books = listing_books(item, profiles, config, db, session, token)
     delivered = 0
     for chat_id, user_config in profiles:
         score_config = portals_scoring_config(user_config)
         result = best_score(item, collection_book, variant_books, rate, score_config)
-        result = apply_special_bases(item, result, score_config, db)
+        result = apply_special_bases(item, result, score_config, db, diagnostics=diagnostics)
         result = apply_sales_evidence(item, result, db, score_config)
         if result is None:
             if diagnostics is not None:
@@ -700,7 +663,7 @@ def run_cycle(config, secrets, db, session, token="", send=True):
             db, f"portals:{key}:{kind}:{item['price']}", "portals", item.get("name"), kind,
             parse_time(item.get("listed_at")) or time.time(),
         )
-        # Release the activity write before Portals/Tonnel/MRKT floor requests.
+        # Release the activity write before market floor requests.
         db.commit()
         if old_price is not None and item["price"] > old_price:
             db.execute(
@@ -736,6 +699,9 @@ def run_cycle(config, secrets, db, session, token="", send=True):
         f"{checked}; списки={diagnostics.get('filtered_lists', 0)}; "
         f"дороже лимита={diagnostics.get('over_budget', 0)}; "
         f"без подходящего основания={diagnostics.get('no_basis', 0)}; "
+        f"монохром по профилям: совпало={diagnostics.get('mono_match', 0)}, "
+        f"ниже порога={diagnostics.get('mono_low', 0)}, "
+        f"нет оценки={diagnostics.get('mono_missing', 0)}; "
         f"повторы={diagnostics.get('duplicate', 0)}; "
         f"отправлено={delivered}.",
         flush=True,

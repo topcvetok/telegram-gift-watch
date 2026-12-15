@@ -1,5 +1,8 @@
 import sqlite3
 import unittest
+from unittest.mock import patch
+
+from monochrome import similarity
 
 from special_traits import apply_special_bases, beautiful_number, cached_monochrome_score
 
@@ -33,17 +36,31 @@ class SpecialTraitsTests(unittest.TestCase):
             {"beautiful_number_enabled": False, "beautiful_number_max_distinct_digits": 3},
         ))
 
-    def test_monochrome_score_is_cached_by_gift_slug(self):
-        calls = []
+    def test_model_palette_shared_across_numbers_and_backgrounds(self):
+        item = dict(self.item, model="Weedcat", backdrop="Black")
+        with patch("monochrome.model_colors", return_value=[((54, 55, 56), 40)]) as load:
+            self.assertEqual(cached_monochrome_score(item, self.db, {}), 100)
+            other = dict(item, gift_num=3, backdrop="Tomato")
+            self.assertLess(cached_monochrome_score(other, self.db, {}), 80)
+            load.assert_called_once_with("Scared Cat", "Weedcat")
 
-        def fetch(slug):
-            calls.append(slug)
-            return 86
+    def test_weighted_color_match(self):
+        red, blue = (255, 0, 0), (0, 0, 255)
+        self.assertEqual(similarity([(red, 3), (blue, 1)], [red]), 75)
+        self.assertEqual(similarity([(blue, 1)], [red]), 0)
 
-        config = {"monochrome_cache_seconds": 1000}
-        self.assertEqual(cached_monochrome_score(self.item, self.db, config, fetch), 86)
-        self.assertEqual(cached_monochrome_score(self.item, self.db, config, fetch), 86)
-        self.assertEqual(calls, ["scaredcat-12121"])
+    def test_missing_image_never_counts_as_zero_percent_match(self):
+        pending = dict(self.result, _requires_monochrome_basis=True)
+        config = {"monochrome_enabled": True, "monochrome_min_score": 0}
+        item = dict(self.item, model="Weedcat", backdrop="Black")
+        with patch("monochrome.model_colors", side_effect=ValueError("no image")) as load:
+            for _ in range(2):
+                self.assertIsNone(apply_special_bases(item, pending, config, self.db))
+            load.assert_called_once()
+        with patch("monochrome.model_colors", return_value=[((54, 55, 56), 40)]):
+            config.update(monochrome_retry_seconds=0, monochrome_min_score=100)
+            match = apply_special_bases(item, pending, config, self.db)
+            self.assertIn("монохром ≈100%", match["basis"])
 
     def test_enabled_reasons_are_added_without_losing_model_floor_scope(self):
         config = {
@@ -53,7 +70,7 @@ class SpecialTraitsTests(unittest.TestCase):
             "monochrome_min_score": 80,
         }
         enriched = apply_special_bases(
-            self.item, self.result, config, self.db, fetch=lambda slug: 86
+            dict(self.item, monochrome_score=86), self.result, config, self.db
         )
         self.assertIn("красивый номер #12121", enriched["basis"])
         self.assertIn("монохром 86%", enriched["basis"])
@@ -68,7 +85,7 @@ class SpecialTraitsTests(unittest.TestCase):
             "monochrome_min_score": 80,
         }
         enriched = apply_special_bases(
-            self.item, self.result, config, self.db, fetch=lambda slug: 79
+            dict(self.item, monochrome_score=79), self.result, config, self.db
         )
         self.assertEqual(enriched["basis"], "модель: Weedcat")
         self.assertEqual(enriched["monochrome_score"], 79)
@@ -102,11 +119,11 @@ class SpecialTraitsTests(unittest.TestCase):
             "monochrome_min_score": 80,
         }
         self.assertIsNone(apply_special_bases(
-            self.item, pending, config, self.db, fetch=lambda slug: 79
+            dict(self.item, monochrome_score=79), pending, config, self.db
         ))
         matched_item = {"name": "Scared Cat", "gift_num": 12122}
         matched = apply_special_bases(
-            matched_item, pending, config, self.db, fetch=lambda slug: 85
+            dict(matched_item, monochrome_score=85), pending, config, self.db
         )
         self.assertIn("монохром 85%", matched["basis"])
 

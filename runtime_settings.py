@@ -243,7 +243,7 @@ def filter_lists(db, chat_id=None):
     return result
 
 
-def replace_filters(db, filters, chat_id=None):
+def replace_filters(db, filters, chat_id=None, *, _batch=False):
     if not isinstance(filters, dict):
         raise ValueError("Фильтры должны быть объектом")
     rows = []
@@ -264,7 +264,8 @@ def replace_filters(db, filters, chat_id=None):
             if len(unique) > 200:
                 raise ValueError("В одном списке может быть не больше 200 значений")
             rows.extend((scope, mode, value, normalized) for normalized, value in unique.items())
-    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    if not _batch:
+        ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
     profile = _profile(chat_id)
     db.execute("DELETE FROM runtime_filters WHERE chat_id=?", (profile,))
     db.executemany(
@@ -273,8 +274,9 @@ def replace_filters(db, filters, chat_id=None):
         "VALUES (?, ?, ?, ?, ?, unixepoch())",
         [(profile, *row) for row in rows],
     )
-    db.commit()
-    return filter_lists(db, chat_id)
+    if not _batch:
+        db.commit()
+        return filter_lists(db, chat_id)
 
 
 def item_allowed(item, config):
@@ -312,7 +314,7 @@ def _tons(value, label):
     return amount
 
 
-def set_setting(db, key, value, *, currency="rub", chat_id=None):
+def set_setting(db, key, value, *, currency="rub", chat_id=None, _batch=False):
     if key not in SETTING_LABELS:
         raise ValueError("Неизвестная настройка")
     if currency not in CURRENCIES:
@@ -324,7 +326,8 @@ def set_setting(db, key, value, *, currency="rub", chat_id=None):
     )
     if key == "max_lot_rub" and amount <= 0:
         raise ValueError("Максимальная стоимость должна быть больше нуля")
-    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    if not _batch:
+        ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
     profile = _profile(chat_id)
     db.execute(
         "INSERT OR REPLACE INTO runtime_settings_by_chat "
@@ -336,47 +339,54 @@ def set_setting(db, key, value, *, currency="rub", chat_id=None):
         "(chat_id, key, value, updated) VALUES (?, ?, ?, unixepoch())",
         (profile, f"{key}:currency", currency),
     )
-    db.commit()
+    if not _batch:
+        db.commit()
     return amount
 
 
-def set_source_enabled(db, source, enabled, *, chat_id=None):
+def set_source_enabled(db, source, enabled, *, chat_id=None, _batch=False):
     if source not in SOURCE_LABELS:
         raise ValueError("Неизвестная площадка")
-    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    if not _batch:
+        ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
     db.execute(
         "INSERT OR REPLACE INTO runtime_settings_by_chat "
         "(chat_id, key, value, updated) VALUES (?, ?, ?, unixepoch())",
         (_profile(chat_id), f"{source}_enabled", "1" if enabled else "0"),
     )
-    db.commit()
+    if not _batch:
+        db.commit()
     return bool(enabled)
 
 
-def set_feature_enabled(db, feature, enabled, *, chat_id=None):
+def set_feature_enabled(db, feature, enabled, *, chat_id=None, _batch=False):
     if feature not in FEATURE_LABELS:
         raise ValueError("Неизвестное основание")
-    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    if not _batch:
+        ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
     db.execute(
         "INSERT OR REPLACE INTO runtime_settings_by_chat "
         "(chat_id, key, value, updated) VALUES (?, ?, ?, unixepoch())",
         (_profile(chat_id), f"{feature}_enabled", "1" if enabled else "0"),
     )
-    db.commit()
+    if not _batch:
+        db.commit()
     return bool(enabled)
 
 
-def set_number_setting(db, key, value, *, chat_id=None):
+def set_number_setting(db, key, value, *, chat_id=None, _batch=False):
     if key not in NUMBER_SETTING_LABELS:
         raise ValueError("Неизвестная настройка")
     amount = _integer_setting(key, value, NUMBER_SETTING_LABELS[key])
-    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    if not _batch:
+        ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
     db.execute(
         "INSERT OR REPLACE INTO runtime_settings_by_chat "
         "(chat_id, key, value, updated) VALUES (?, ?, ?, unixepoch())",
         (_profile(chat_id), key, str(amount)),
     )
-    db.commit()
+    if not _batch:
+        db.commit()
     return amount
 
 
@@ -404,27 +414,31 @@ def canonical_backdrops(values, label):
     return result
 
 
-def set_upgrade_backdrops(db, values, *, chat_id=None):
+def set_upgrade_backdrops(db, values, *, chat_id=None, _batch=False):
     selected = canonical_upgrade_backdrops(values)
-    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    if not _batch:
+        ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
     db.execute(
         "INSERT OR REPLACE INTO runtime_settings_by_chat "
         "(chat_id, key, value, updated) VALUES (?, 'upgrade_backdrops', ?, unixepoch())",
         (_profile(chat_id), json.dumps(selected, ensure_ascii=False)),
     )
-    db.commit()
+    if not _batch:
+        db.commit()
     return selected
 
 
-def set_listing_backdrops(db, values, *, chat_id=None):
+def set_listing_backdrops(db, values, *, chat_id=None, _batch=False):
     selected = canonical_listing_backdrops(values)
-    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    if not _batch:
+        ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
     db.execute(
         "INSERT OR REPLACE INTO runtime_settings_by_chat "
         "(chat_id, key, value, updated) VALUES (?, 'listing_backdrops', ?, unixepoch())",
         (_profile(chat_id), json.dumps(selected, ensure_ascii=False)),
     )
-    db.commit()
+    if not _batch:
+        db.commit()
     return selected
 
 
@@ -432,6 +446,13 @@ def apply_settings_dict(settings, db, chat_id=None):
     """Validate and persist one complete or partial Mini App settings object."""
     if not isinstance(settings, dict):
         raise ValueError("Mini App не передал настройки")
+    ensure_settings_table(db, _ACTIVE_OWNER_CHAT_ID)
+    with db:
+        _apply_settings(settings, db, chat_id)
+    return True
+
+
+def _apply_settings(settings, db, chat_id):
     prices = settings.get("prices") or {}
     if not isinstance(prices, dict):
         raise ValueError("Некорректные лимиты")
@@ -448,33 +469,32 @@ def apply_settings_dict(settings, db, chat_id=None):
                     "ton" if name == "upgrade_min_floor"
                     else str(entry.get("currency") or "rub").casefold()
                 ),
-                chat_id=chat_id,
+                chat_id=chat_id, _batch=True,
             )
     sources = settings.get("sources") or {}
     if not isinstance(sources, dict):
         raise ValueError("Некорректный список площадок")
     for source, enabled in sources.items():
         if source in SOURCE_LABELS and isinstance(enabled, bool):
-            set_source_enabled(db, source, enabled, chat_id=chat_id)
+            set_source_enabled(db, source, enabled, chat_id=chat_id, _batch=True)
     features = settings.get("features") or {}
     if not isinstance(features, dict):
         raise ValueError("Некорректный список оснований")
     for feature, enabled in features.items():
         if feature in FEATURE_LABELS and isinstance(enabled, bool):
-            set_feature_enabled(db, feature, enabled, chat_id=chat_id)
+            set_feature_enabled(db, feature, enabled, chat_id=chat_id, _batch=True)
     numbers = settings.get("numbers") or {}
     if not isinstance(numbers, dict):
         raise ValueError("Некорректные числовые настройки")
     for key, value in numbers.items():
         if key in NUMBER_SETTING_LABELS:
-            set_number_setting(db, key, value, chat_id=chat_id)
+            set_number_setting(db, key, value, chat_id=chat_id, _batch=True)
     if "upgrade_backdrops" in settings:
-        set_upgrade_backdrops(db, settings["upgrade_backdrops"], chat_id=chat_id)
+        set_upgrade_backdrops(db, settings["upgrade_backdrops"], chat_id=chat_id, _batch=True)
     if "listing_backdrops" in settings:
-        set_listing_backdrops(db, settings["listing_backdrops"], chat_id=chat_id)
+        set_listing_backdrops(db, settings["listing_backdrops"], chat_id=chat_id, _batch=True)
     if "filters" in settings:
-        replace_filters(db, settings.get("filters") or {}, chat_id=chat_id)
-    return True
+        replace_filters(db, settings.get("filters") or {}, chat_id=chat_id, _batch=True)
 
 
 def sync_remote_settings(db, secrets, *, force=False, interval=5):
@@ -513,7 +533,7 @@ def sync_remote_settings(db, secrets, *, force=False, interval=5):
             apply_settings_dict(settings, db, chat_id)
         except ValueError as exc:
             print(
-                f"Настройки Mini App для {chat_id} отклонены: {exc}",
+                f"Настройки Mini App отклонены: {exc}",
                 file=sys.stderr, flush=True,
             )
             continue

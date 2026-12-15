@@ -70,17 +70,6 @@ jobs:
           Path("secrets.json").chmod(0o600)
           PY
 
-      - name: Check current listings
-        env:
-          SWIFT_API_KEY: ${{ secrets.SWIFT_API_KEY }}
-        run: |
-          python -u tonnel_watch.py --once --send || echo "::warning::Tonnel initial check failed; the live listener will retry"
-          python -u portals_watch.py --once --send || echo "::warning::Portals initial check failed; the live listener will retry"
-          python -u upgrade_watch.py --once --send || echo "::warning::Telegram upgrade check failed; the live listener will retry"
-          if [ -n "${SWIFT_API_KEY}" ]; then
-            python -u mrkt_watch.py --once --send --fail-fast || echo "::warning::MRKT initial check failed; the live listener will retry"
-          fi
-
       - name: Listen for new listings in real time
         env:
           STREAM_SECONDS: ${{ inputs.stream_seconds || '3300' }}
@@ -92,8 +81,6 @@ jobs:
           settings_pid=$!
           python -u portals_watch.py --send --duration "${STREAM_SECONDS}" &
           portals_pid=$!
-          python -u tonnel_watch.py --send --stream-seconds "${STREAM_SECONDS}" &
-          tonnel_pid=$!
           python -u upgrade_watch.py --send --duration "${STREAM_SECONDS}" &
           upgrades_pid=$!
           python -u daily_report.py --send --duration "${STREAM_SECONDS}" &
@@ -103,13 +90,13 @@ jobs:
             mrkt_pid=$!
           fi
           status=0
-          wait -n "${settings_pid}" "${portals_pid}" "${tonnel_pid}" "${upgrades_pid}" "${report_pid}" || status=$?
+          wait -n "${settings_pid}" "${portals_pid}" "${upgrades_pid}" "${report_pid}" || status=$?
           if [ -n "${mrkt_pid}" ]; then
             kill "${mrkt_pid}" 2>/dev/null || true
             wait "${mrkt_pid}" 2>/dev/null || true
           fi
-          kill "${settings_pid}" "${portals_pid}" "${tonnel_pid}" "${upgrades_pid}" "${report_pid}" 2>/dev/null || true
-          wait "${settings_pid}" "${portals_pid}" "${tonnel_pid}" "${upgrades_pid}" "${report_pid}" 2>/dev/null || true
+          kill "${settings_pid}" "${portals_pid}" "${upgrades_pid}" "${report_pid}" 2>/dev/null || true
+          wait "${settings_pid}" "${portals_pid}" "${upgrades_pid}" "${report_pid}" 2>/dev/null || true
           exit "${status}"
 
       - name: Checkpoint SQLite databases
@@ -117,6 +104,7 @@ jobs:
         run: python checkpoint_sqlite.py
 
       - name: Save monitor state
+        id: save-state
         if: always()
         uses: actions/cache/save@v4
         with:
@@ -128,11 +116,14 @@ jobs:
           key: gift-watch-state-${{ github.run_id }}
 
       - name: Remove older state caches
-        if: always()
+        if: always() && steps.save-state.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           current="gift-watch-state-${GITHUB_RUN_ID}"
+          # A cache upload can warn without failing the step. Keep backups in that case.
+          count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/caches?key=${current}" --jq '.total_count')
+          [ "$count" = 1 ] || exit 0
           gh api "repos/${GITHUB_REPOSITORY}/actions/caches" --paginate \
             --jq ".actions_caches[] | select(.key != \"${current}\") | select(.key | startswith(\"gift-watch-state-\")) | .id" |
           while read -r cache_id; do

@@ -25,7 +25,7 @@ from runtime_settings import (
     item_allowed,
     normalize_filter_value,
 )
-from tonnel_watch import decimal, eligible, load_collection_book
+from tonnel_watch import decimal, eligible
 
 
 CATALOG_URL = "https://api.changes.tg/gifts"
@@ -343,7 +343,7 @@ def lowest_book_floor(book):
 
 
 def collection_floor_ton(db, collection, config, secrets=None):
-    """Use Tonnel unless MRKT floor access is explicitly enabled."""
+    """Use Portals unless MRKT floor access is explicitly enabled."""
     token = str((secrets or {}).get("swift_api_key") or "").strip()
     if token and config.get("mrkt_floor_enabled", False):
         try:
@@ -357,13 +357,19 @@ def collection_floor_ton(db, collection, config, secrets=None):
         except (RuntimeError, ValueError) as exc:
             print(
                 f"Floor коллекции улучшения {collection} в MRKT: {exc}; "
-                "использую Tonnel",
+                "использую Portals",
                 file=sys.stderr,
                 flush=True,
             )
 
-    floor = lowest_book_floor(load_collection_book(db, collection, config))
-    return floor, "Tonnel" if floor is not None else None
+    from portals_watch import cached_book
+
+    book = cached_book(
+        db, session(), (secrets or {}).get("portals_token", ""),
+        collection=collection, config=config,
+    )
+    floor = lowest_book_floor([row for row in book if row.get("name", "").casefold() == collection.casefold()])
+    return floor, "Portals" if floor is not None else None
 
 
 def allowed_upgrade(candidate, config, *, include_backdrop):
@@ -405,7 +411,7 @@ def candidate_reasons(candidate, user_config):
         and allowed_upgrade(candidate, user_config, include_backdrop=False)
     ):
         floor_market = html.escape(str(
-            candidate.get("collection_floor_market") or "Tonnel"
+            candidate.get("collection_floor_market") or "Portals"
         ))
         reasons.append(
             f"💎 Floor коллекции в {floor_market}: <b>{ton_text(floor)} TON</b> "
@@ -497,7 +503,9 @@ def run_cycle(config, secrets, db, send=True):
             db.commit()
             floor = None
             floor_market = None
-            if candidates:
+            if any(contact_username(candidate) for candidate in candidates) and any(
+                feature_enabled(profile, "valuable_upgrades") for _, profile in active_profiles(config)
+            ):
                 try:
                     floor, floor_market = collection_floor_ton(
                         db, name, config, secrets

@@ -23,8 +23,7 @@ from runtime_settings import (
 )
 from special_traits import apply_special_bases
 from tonnel_watch import (
-    apply_sales_evidence, best_score, decimal, listing_backdrop_config,
-    load_collection_book, load_rate, load_variant_books, slug,
+    apply_sales_evidence, best_score, decimal, load_rate, slug,
 )
 
 API_URL = "https://partners.swiftgifts.tg"
@@ -482,17 +481,12 @@ def process_event(event, config, secrets, db, session, token, send=True):
                 )
             ]
             if profiles:
-                collection = item.get("name")
-                collection_book = load_collection_book(db, collection, config)
-                book_config = listing_backdrop_config(config, profiles)
-                force_keys = [("model", item.get("model"))]
-                if item.get("backdrop"):
-                    force_keys.append(("backdrop", item["backdrop"]))
-                variant_books = load_variant_books(
-                    db, collection, [item], rate, book_config,
-                    [int(config.get("variant_query_budget_per_event", 2))],
-                    force_keys=force_keys,
-                )
+                from portals_watch import listing_books
+
+                with requests.Session(impersonate="chrome") as portals:
+                    collection_book, variant_books = listing_books(
+                        item, profiles, config, db, portals, secrets.get("portals_token", "")
+                    )
                 delivered = 0
                 for chat_id, user_config in profiles:
                     score_config = mrkt_scoring_config(user_config)

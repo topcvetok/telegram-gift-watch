@@ -5,5 +5,5 @@ if [[ ! -x .venv/bin/python ]]; then
   .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt || exit 1
 fi
 echo "Один цикл без отправки сообщений:"
-.venv/bin/python tonnel_watch.py --once
+.venv/bin/python portals_watch.py --once
 read '?Нажми Enter, чтобы закрыть окно.'

@@ -9,6 +9,7 @@ from runtime_settings import (
     activate_settings,
     active_config,
     active_profiles,
+    apply_settings_dict,
     authorize_chat,
     effective_config,
     feature_enabled,
@@ -193,6 +194,21 @@ class RuntimeSettingsTests(unittest.TestCase):
         self.assertEqual(
             effective_config(self.config, self.db, "guest")["max_lot_rub"], 2000
         )
+
+    def test_profile_update_is_atomic_and_monochrome_threshold_is_personal(self):
+        activate_settings(self.db, "owner")
+        authorize_chat(self.db, "guest")
+        for chat, score in (("owner", 0), ("guest", 100)):
+            apply_settings_dict({"numbers": {"monochrome_min_score": score}}, self.db, chat)
+        with self.assertRaises(ValueError):
+            apply_settings_dict({
+                "prices": {"max_lot": {"value": "77", "currency": "ton"}},
+                "numbers": {"monochrome_min_score": 101},
+            }, self.db, "owner")
+        profiles = dict(active_profiles(self.config))
+        self.assertNotIn("max_lot_ton", profiles["owner"])
+        self.assertEqual(profiles["owner"]["monochrome_min_score"], 0)
+        self.assertEqual(profiles["guest"]["monochrome_min_score"], 100)
 
     def test_remote_mini_app_settings_are_applied_once_per_version(self):
         activate_settings(self.db, "owner")
