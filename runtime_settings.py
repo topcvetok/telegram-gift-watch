@@ -93,6 +93,10 @@ def activate_settings(db, owner_chat_id=None, remote=None):
             sync_remote_settings(db, remote, force=True)
 
 
+def review_database():
+    return _ACTIVE_SETTINGS_DB
+
+
 def active_config(config):
     """Apply live settings when a production settings connection is active."""
     if _ACTIVE_SETTINGS_DB is None:
@@ -218,6 +222,11 @@ def effective_config(config, db, chat_id=None):
                 result[key] = list(default)
         else:
             result[key] = canonical(result.get(key, default))
+    # The owner curates a private positive list. Other profiles retain their own thresholds.
+    if _ACTIVE_OWNER_CHAT_ID is not None and _profile(chat_id) == _ACTIVE_OWNER_CHAT_ID:
+        result["_mono_owner"] = _ACTIVE_OWNER_CHAT_ID
+        if config.get("owner_offers_paused"):
+            result["_offers_paused"] = True
     result["filter_lists"] = filter_lists(db, chat_id)
     return result
 
@@ -585,7 +594,7 @@ def recipient_chat_ids(db, owner_chat_id):
 def source_enabled(config, source):
     if source not in SOURCE_LABELS:
         raise ValueError("Неизвестная площадка")
-    return bool(config.get(f"{source}_enabled", True))
+    return not config.get("_offers_paused", False) and bool(config.get(f"{source}_enabled", True))
 
 
 def feature_enabled(config, feature):

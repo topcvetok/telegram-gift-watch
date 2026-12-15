@@ -155,6 +155,19 @@ class RuntimeSettingsTests(unittest.TestCase):
         self.assertTrue(source_enabled(profiles["owner"], "portals"))
         self.assertFalse(source_enabled(profiles["guest"], "portals"))
 
+    def test_offer_pause_preserves_source_preferences_and_other_profiles(self):
+        activate_settings(self.db, "owner")
+        authorize_chat(self.db, "guest")
+        set_source_enabled(self.db, "portals", True, chat_id="owner")
+        cfg = dict(self.config, owner_offers_paused=True, dark_upgrades_enabled=True)
+        profiles = dict(active_profiles(cfg))
+        self.assertTrue(profiles["owner"]["portals_enabled"])
+        self.assertTrue(feature_enabled(profiles["owner"], "dark_upgrades"))
+        self.assertFalse(any(source_enabled(profiles["owner"], source)
+                             for source in ("portals", "mrkt", "tonnel")))
+        self.assertTrue(source_enabled(profiles["guest"], "portals"))
+        self.assertTrue(source_enabled(active_config(self.config), "portals"))
+
     def test_white_and_black_lists_are_case_insensitive_and_per_user(self):
         activate_settings(self.db, "owner")
         authorize_chat(self.db, "guest")

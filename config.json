@@ -1,4 +1,5 @@
 {
+  "owner_offers_paused": true,
   "budget_rub": 5000,
   "reserve_rub": 1000,
   "max_lot_rub": 2000,
