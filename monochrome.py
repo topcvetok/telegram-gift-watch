@@ -25,7 +25,11 @@ def model_colors(collection, model):
     response = requests.get(f"https://api.changes.tg/model/{path}.png?size=128", timeout=5)
     if response.status_code != 200 or len(response.content) > 1024 * 1024:
         raise ValueError(f"model HTTP {response.status_code}")
-    with Image.open(io.BytesIO(response.content), formats=["PNG"]) as source:
+    return image_colors(response.content)
+
+
+def image_colors(data):
+    with Image.open(io.BytesIO(data), formats=["PNG"]) as source:
         if max(source.size) > 512:
             raise ValueError("unexpected image size")
         frame = source.convert("RGBA")

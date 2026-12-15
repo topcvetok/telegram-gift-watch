@@ -130,6 +130,34 @@ Deno.serve(async (req: Request) => {
       if (writer.length < 32 || await sha256(writer) !== WRITER_HASH) {
         return response(req, { error: "unauthorized" }, 401);
       }
+      // Private bot-to-database calls only. A Mini App token cannot cast votes.
+      if (input.action === "mono_read" || input.action === "mono_vote") {
+        const chatId = clean(input.chat_id, 32);
+        if (!/^[0-9]+$/.test(chatId)) return response(req, { error: "chat" }, 400);
+        const url = new URL(`${SUPABASE_URL}/rest/v1/gift_watch_mono_reviews`);
+        if (input.action === "mono_read") {
+          url.searchParams.set("chat_id", `eq.${chatId}`);
+          url.searchParams.set("select", "id,collection,model,backdrop,decision,cursor,updated_at");
+          url.searchParams.set("id", `gt.${Math.max(0, Math.trunc(Number(input.after) || 0))}`);
+          url.searchParams.set("order", "id.asc");
+          url.searchParams.set("limit", "500");
+          return response(req, { rows: await rest(url) });
+        }
+        const { collection, model, backdrop, decision, cursor } = input;
+        if (![collection, model, backdrop, cursor].every(
+          v => typeof v === "string" && v.length > 0 && v.length <= 160
+        ) || !["yes", "no", "skip"].includes(decision)) {
+          return response(req, { error: "invalid vote" }, 400);
+        }
+        url.searchParams.set("on_conflict", "chat_id,collection,model,backdrop");
+        await rest(url, {
+          method: "POST",
+          headers: { "content-type": "application/json", "prefer": "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({ chat_id: chatId, collection, model, backdrop, decision,
+            cursor, updated_at: new Date().toISOString() }),
+        });
+        return response(req, { ok: true });
+      }
       if (input.action === "settings_register") {
         const chatId = clean(input.chat_id, 100);
         const accessToken = clean(input.access_token, 200);

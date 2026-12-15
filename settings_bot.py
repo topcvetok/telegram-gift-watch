@@ -7,6 +7,9 @@ import sys
 import time
 import urllib.parse
 
+import mono_review
+import mono_store
+
 from bot import ROOT, request_json
 from history_store import access_token, register_settings_profile
 from runtime_settings import (
@@ -208,6 +211,9 @@ def handle_update(update, secrets, config, db):
                 else:
                     send_text(chat_secrets, "Неверный код доступа.")
             return
+        if command == "/mono" and chat_id == owner_chat and chat.get("type") == "private":
+            mono_review.handle(db, chat_secrets, api)
+            return
         if command == "/leave" and chat_id != owner_chat:
             revoke_chat(db, chat_id)
             delete_message(chat_secrets, message.get("message_id"))
@@ -244,6 +250,11 @@ def handle_update(update, secrets, config, db):
     chat_secrets = dict(secrets, chat_id=chat_id)
     callback_id = callback.get("id")
     callback_data = str(callback.get("data") or "")
+    if callback_data.startswith("mono:"):
+        if (chat_id == owner_chat and chat.get("type") == "private"
+                and str((callback.get("from") or {}).get("id")) == owner_chat):
+            mono_review.handle(db, chat_secrets, api, callback)
+        return
     if callback_data == "hide:message":
         if callback_id:
             api(chat_secrets, "answerCallbackQuery", {
@@ -266,6 +277,9 @@ def run(config, secrets, db, duration=3300):
     api(secrets, "setChatMenuButton", {"menu_button": {"type": "default"}})
     remove_legacy_settings_views(secrets, db)
     send_history_launchers(secrets, config, db)
+    if secrets.get("history_writer_token"):
+        restored = mono_store.restore(db, secrets)
+        print(f"Разбор монохромов: синхронизация {'успешна' if restored else 'отложена'}", flush=True)
     deadline = time.monotonic() + max(1, int(duration))
     offset = None
     while time.monotonic() < deadline:

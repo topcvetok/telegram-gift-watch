@@ -37,3 +37,20 @@ jobs:
               else:
                   raise SystemExit("No model could be scored")
           PY
+      - name: Verify read-only review sync and initial catalogue card
+        env:
+          OWNER: ${{ secrets.CHAT_ID }}
+          WRITER: ${{ secrets.HISTORY_WRITER_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, sqlite3
+          import mono_review, mono_store
+          with sqlite3.connect(":memory:") as db:
+              remote = dict(chat_id=os.environ["OWNER"], history_writer_token=os.environ["WRITER"],
+                            history_api_url=json.load(open("config.json"))["history_api_url"])
+              if not mono_store.restore(db, remote):
+                  raise SystemExit("Cannot read review decisions")
+              print("Review sync OK")
+              card = mono_review.next_card(db, remote["chat_id"])
+              print("Catalogue preview ready:", len(card[2]), "bytes")
+          PY
