@@ -4,12 +4,14 @@ import time
 import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import see_watch as live
 import mrkt_watch as mrkt
 import runtime_settings as settings
 from monochrome import catalog_score
+
+LOT = "https://t.me/mrkt/app?startapp=774d32ea-55b1-4ec3-b102-c7da9e62c517"
 
 
 def event(kind="listing", **extra):
@@ -30,7 +32,8 @@ class GuestTests(unittest.TestCase):
         self.assertNotIn("hidden", str(e))
         item = mrkt.mrkt_item(e["gift"], e)
         self.assertEqual(item["price"], Decimal("9.0678"))
-        self.assertEqual(mrkt.listing_link(item), "https://t.me/nft/SpringBasket-1234")
+        self.assertEqual(item["telegram_url"], "https://t.me/nft/SpringBasket-1234")
+        self.assertIsNone(mrkt.listing_link(item))
         self.assertEqual(catalog_score(item), 96.5)
 
     def test_pending_alert_cancelled_on_newer_event(self):
@@ -55,8 +58,32 @@ class GuestTests(unittest.TestCase):
         with patch.object(live, "active_config", return_value={"mrkt_enabled": False}), \
                 patch.object(live.time, "sleep"), patch.object(live.time, "monotonic", side_effect=[0,0,0,0,2]), \
                 patch.object(live.threading, "Thread") as thread, patch("builtins.print"):
-            live.run({}, {"chat_id": "owner"}, None, duration=1, send=True)
+            live.run({}, {"chat_id": "owner"}, None, duration=1, send=False)
             thread.assert_not_called()
+
+    def test_no_key_never_opens_connection(self):
+        with patch.object(live.threading, "Thread") as thread, patch("builtins.print"):
+            live.run({"mrkt_enabled": True}, {"chat_id": "owner"}, None, duration=1, send=True)
+            thread.assert_not_called()
+
+    def test_no_alert_or_history_without_live_lot_and_only_owner_uses_quota(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        item = mrkt.mrkt_item(live.parse_event(event())["gift"])
+        with patch.object(mrkt, "telegram") as send, patch.object(mrkt, "record_offer") as history, \
+                patch.object(mrkt, "format_alert", return_value="OK"):
+            for url, fresh in [(None, True), (item["telegram_url"], True), (LOT, False)]:
+                self.assertFalse(mrkt.send_if_new_price(
+                    item, {"price": item["price"]}, {}, {"chat_id": "owner"}, db,
+                    resolve_link=Mock(return_value=url), current=Mock(side_effect=[True, fresh])))
+            resolve = Mock(return_value=LOT)
+            self.assertFalse(mrkt.send_if_new_price(
+                item, {"price": item["price"]}, {}, {"chat_id": "owner"}, db, chat_id="other",
+                resolve_link=resolve, current=lambda: True))
+            resolve.assert_not_called()
+            send.assert_not_called()
+            history.assert_not_called()
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM mrkt_alerts_by_chat").fetchone()[0], 0)
 
     def test_real_config_mono_no_swift_or_mrkt_api(self):
         config = json.loads((live.ROOT / "config.json").read_text())
@@ -76,15 +103,22 @@ class GuestTests(unittest.TestCase):
                 patch("portals_watch.cached_book", return_value=comps), \
                 patch("portals_watch.collection_stats", return_value={}), \
                 patch.object(mrkt, "request", side_effect=AssertionError), \
+                patch.object(mrkt, "record_offer") as history, \
                 patch.object(mrkt, "telegram", return_value=42) as send:
-            for n in range(2):
+            resolve = Mock(return_value=LOT)
+            for n in range(3):
+                if n == 2:
+                    e = live.parse_event(event("price"))
                 mrkt.process_event(e, config, {"chat_id": "owner"}, db, None, "",
-                                   is_current=lambda ev, chat: True)
+                                   is_current=lambda ev, chat: True, resolve_link=resolve)
+            resolve.assert_called_once()
             send.assert_called_once()
             self.assertIn("96.5%", send.call_args.args[1])
             self.assertIn("Spring Basket #1234", send.call_args.args[1])
-            self.assertEqual(send.call_args.kwargs["button_text"], "Открыть подарок")
-            self.assertEqual(send.call_args.kwargs["button_url"], "https://t.me/nft/SpringBasket-1234")
+            self.assertEqual(send.call_args.kwargs["button_text"], "Открыть оффер")
+            self.assertEqual(send.call_args.kwargs["button_url"], LOT)
+            self.assertEqual(send.call_args.kwargs["preview_url"], "https://t.me/nft/SpringBasket-1234")
+            self.assertEqual(history.call_args.args[-2], LOT)
             with patch("alert_tracking.telegram_edit", return_value=True) as edit:
                 mrkt.process_event(live.parse_event(event("sale")), config, {"chat_id": "owner"}, db, None, "")
                 self.assertIn("ПРОДАНО", edit.call_args.args[2])

@@ -162,7 +162,7 @@ def parse_telegram_details(page):
                 result[key.strip().casefold()] = value.strip()
 
     owner_match = re.search(
-        r"<tr>\s*<th>\s*Owner\s*</th>\s*<td>(.*?)</td>\s*</tr>",
+        r"<tr\b[^>]*>\s*<th\b[^>]*>\s*Owner\s*</th>\s*<td\b[^>]*>(.*?)</td>\s*</tr>",
         page,
         re.IGNORECASE | re.DOTALL,
     )
@@ -174,20 +174,21 @@ def parse_telegram_details(page):
     if owner:
         result["owner"] = owner
     username_match = re.search(
-        r'href=["\']https?://t\.me/([A-Za-z0-9_]{4,32})(?:[/?#][^"\']*)?["\']',
+        r'href\s*=\s*["\'](?:https?://(?:t\.me|telegram\.me)/|tg://resolve\?domain=)'
+        r'([A-Za-z0-9_]{4,32})/?(?:[?#][^"\']*)?["\']',
         owner_html,
         re.IGNORECASE,
     )
     username = username_match.group(1) if username_match else None
     if not username_match and owner:
         owner_username_match = re.fullmatch(
-            r"(?:@([A-Za-z0-9_]{4,32})|([A-Za-z0-9_]{4,32})\.t\.me)",
+            r"(?:(?:@|(?:https?://)?t\.me/)([A-Za-z0-9_]{4,32})/?|([A-Za-z0-9_]{4,32})\.t\.me)",
             owner,
             re.IGNORECASE,
         )
         if owner_username_match:
             username = owner_username_match.group(1) or owner_username_match.group(2)
-    if username:
+    if username and username.casefold() not in {"joinchat", "share", "proxy", "addstickers", "boost"}:
         result["owner_username"] = username
     return result
 
@@ -199,6 +200,11 @@ def telegram_details(name, number):
 
 
 def ensure_tables(db):
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS upgrade_retries ("
+        "collection TEXT, number INTEGER, first_seen REAL, due REAL, tries INTEGER, "
+        "PRIMARY KEY(collection, number))"
+    )
     db.execute(
         "CREATE TABLE IF NOT EXISTS telegram_upgrade_heads ("
         "collection TEXT PRIMARY KEY, last_number INTEGER NOT NULL, checked REAL NOT NULL)"
@@ -318,7 +324,7 @@ def format_alert(candidate, reasons=None):
         "🎨 <b>НОВОЕ УЛУЧШЕНИЕ В TELEGRAM</b>",
         "",
         f"🎁 <b>{html.escape(candidate['collection'])} #{int(candidate['number'])}</b>",
-        f"👤 Улучшил: {format_owner(candidate)}",
+        f"👤 Владелец: {format_owner(candidate)}",
         f"🎨 Фон: <b>{html.escape(candidate['backdrop'])}</b>",
     ]
     if candidate.get("model"):
@@ -485,6 +491,46 @@ def run_cycle(config, secrets, db, send=True):
     max_batch = max(1, int(config.get("dark_upgrade_max_batch", 250)))
     delivered = 0
     stats = {}
+    now = time.time()
+    db.execute("DELETE FROM upgrade_retries WHERE first_seen < ?", (now - 900,))
+    due = db.execute(
+        "SELECT collection, number, tries FROM upgrade_retries WHERE due<=? ORDER BY due LIMIT 12",
+        (now,),
+    ).fetchall()
+    db.commit()
+
+    def handle(name, candidates, attempts=0):
+        nonlocal delivered
+        check_floor = any(
+            feature_enabled(profile, "valuable_upgrades") for _, profile in active_profiles(config)
+        )
+        floor = market = None
+        if check_floor and any(contact_username(c) for c in candidates):
+            try:
+                floor, market = collection_floor_ton(db, name, config, secrets)
+            except (RuntimeError, ValueError, requests.RequestsError) as exc:
+                print(f"Floor коллекции {name} недоступен ({type(exc).__name__})",
+                      file=sys.stderr, flush=True)
+        for candidate in candidates:
+            number = candidate["number"]
+            missing = not contact_username(candidate) or (check_floor and floor is None)
+            candidate.update(collection_floor_ton=floor, collection_floor_market=market)
+            try:
+                delivered += send_candidate(candidate, config, secrets, db, send, stats=stats)
+            except (RuntimeError, requests.RequestsError) as exc:
+                print(f"Уведомление об улучшении: {type(exc).__name__}", file=sys.stderr, flush=True)
+                missing = True
+            if missing and attempts < 2:
+                delay = (120, 300)[attempts]
+                db.execute(
+                    "INSERT INTO upgrade_retries VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(collection, number) DO UPDATE SET due=excluded.due, tries=excluded.tries",
+                    (name, number, time.time(), time.time() + delay, attempts + 1),
+                )
+            else:
+                db.execute("DELETE FROM upgrade_retries WHERE collection=? AND number=?", (name, number))
+            db.commit()
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [
             pool.submit(scan_collection, name, number, max_batch)
@@ -496,35 +542,23 @@ def run_cycle(config, secrets, db, send=True):
             except RuntimeError as exc:
                 print(f"Проверка улучшений: {exc}", file=sys.stderr, flush=True)
                 continue
+            if candidates:
+                handle(name, candidates)
             db.execute(
                 "UPDATE telegram_upgrade_heads SET last_number=?, checked=? WHERE collection=?",
                 (current, time.time(), name),
             )
             db.commit()
-            floor = None
-            floor_market = None
-            if any(contact_username(candidate) for candidate in candidates) and any(
-                feature_enabled(profile, "valuable_upgrades") for _, profile in active_profiles(config)
-            ):
-                try:
-                    floor, floor_market = collection_floor_ton(
-                        db, name, config, secrets
-                    )
-                except (RuntimeError, ValueError) as exc:
-                    print(
-                        f"Floor коллекции улучшения {name}: {exc}",
-                        file=sys.stderr,
-                        flush=True,
-                    )
-            for candidate in candidates:
-                candidate["collection_floor_ton"] = floor
-                candidate["collection_floor_market"] = floor_market
-                try:
-                    delivered += send_candidate(
-                        candidate, config, secrets, db, send, stats=stats
-                    )
-                except RuntimeError as exc:
-                    print(f"Уведомление об улучшении: {exc}", file=sys.stderr, flush=True)
+    for name, number, attempts in due:
+        try:
+            details = telegram_details(name, number)
+        except RuntimeError:
+            details = {}
+        if not details.get("backdrop"):
+            details = {}
+        handle(name, [dict(details, collection=name, number=number)], attempts)
+    if due:
+        print(f"Повторных проверок улучшений: {len(due)}", flush=True)
     if stats.get("candidates"):
         profiles = []
         for index, (_, user_config) in enumerate(active_profiles(config), 1):

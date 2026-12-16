@@ -71,8 +71,10 @@ jobs:
       - name: Listen for new listings in real time
         env:
           STREAM_SECONDS: ${{ inputs.stream_seconds || '3300' }}
+          GIFTSNIPER_FREE_KEY: ${{ secrets.GIFTSNIPER_FREE_KEY }}
         run: |
           set -u
+          export -n GIFTSNIPER_FREE_KEY
           mrkt_pid=""
           python -u settings_bot.py --duration "${STREAM_SECONDS}" &
           settings_pid=$!
@@ -82,7 +84,7 @@ jobs:
           upgrades_pid=$!
           python -u daily_report.py --send --duration "${STREAM_SECONDS}" &
           report_pid=$!
-          python -u see_watch.py --send --duration "${STREAM_SECONDS}" &
+          GIFTSNIPER_FREE_KEY="$GIFTSNIPER_FREE_KEY" python -u see_watch.py --send --duration "${STREAM_SECONDS}" &
           mrkt_pid=$!
           status=0
           wait -n "${settings_pid}" "${portals_pid}" "${upgrades_pid}" "${report_pid}" || status=$?

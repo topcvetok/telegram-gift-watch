@@ -15,6 +15,7 @@ except ImportError:
     raise SystemExit("Не установлен curl_cffi. Запусти start_watch.command.")
 
 from bot import ROOT, telegram
+from giftsniper import direct_link
 from alert_tracking import mark_offer_sold, remember_alert
 from alert_format import format_market_alert
 from history_store import record_offer
@@ -351,6 +352,8 @@ def record_sale(event, db):
 
 def listing_link(item):
     direct = str(item.get("listing_url") or "")
+    if str(item.get("gift_id", "")).startswith("see:"):
+        return direct_link(direct)
     if direct.startswith("https://"):
         return direct
     event_id = item.get("listing_event_id")
@@ -363,7 +366,7 @@ def listing_link(item):
 
 def format_alert(item, result, config):
     text = format_market_alert(item, result, market="MRKT", config=config)
-    if str(item.get("listing_url") or "").startswith("https://t.me/nft/"):
+    if str(item.get("gift_id", "")).startswith("see:"):
         title = escape(item["name"]) + " #" + str(item["gift_num"])
         text = text.replace("\n", f" · {title}\nИсточник — see.tg · сравнение с Portals\n", 1)
     return text
@@ -383,7 +386,8 @@ def attach_cross_market_floors(
     )
 
 
-def send_if_new_price(item, result, config, secrets, db, send=True, *, chat_id=None):
+def send_if_new_price(item, result, config, secrets, db, send=True, *, chat_id=None,
+                      resolve_link=None, current=None):
     recipient = str(
         chat_id if chat_id is not None else secrets.get("chat_id", "__default__")
     )
@@ -412,13 +416,22 @@ def send_if_new_price(item, result, config, secrets, db, send=True, *, chat_id=N
     if not send:
         print(text + "\n")
         return False
+    if key.startswith("see:"):
+        if not owner or not resolve_link or not current or not current():
+            return False
+        db.commit()
+        item = dict(item, listing_url=resolve_link(item, current))
+        if not listing_link(item) or not current():
+            return False
     nft_slug = slug(item)
     preview_url = f"https://t.me/nft/{nft_slug}" if nft_slug else None
+    if key.startswith("see:"):
+        preview_url = item.get("telegram_url") or preview_url
     chat_secrets = dict(secrets, chat_id=recipient)
     link = listing_link(item)
     message_id = telegram(
         chat_secrets, text, preview_url=preview_url, button_url=link,
-        button_text="Открыть подарок" if link.startswith("https://t.me/nft/") else "Открыть оффер",
+        button_text="Открыть оффер",
     )
     remember_alert(
         db, "MRKT", item, result, message_id, preview_url=preview_url,
@@ -426,7 +439,7 @@ def send_if_new_price(item, result, config, secrets, db, send=True, *, chat_id=N
     )
     record_offer(
         db, secrets, recipient, "MRKT", item, result,
-        listing_link(item), preview_url,
+        link, preview_url,
     )
     db.execute(
         "INSERT OR REPLACE INTO mrkt_alerts_by_chat VALUES (?, ?, ?, ?)",
@@ -456,7 +469,7 @@ def possible_basis(item, config):
 
 
 def process_event(event, config, secrets, db, session, token, send=True, *,
-                  is_current=None, profiles_for_event=None):
+                  is_current=None, profiles_for_event=None, resolve_link=None):
     if not isinstance(event, dict) or not event.get("id"):
         return False
     event_id = str(event["id"])
@@ -498,17 +511,18 @@ def process_event(event, config, secrets, db, session, token, send=True, *,
     if event_type in ("listing", "changeprice"):
         item = mrkt_item(event.get("gift"), event)
         if item is not None:
-            rate = load_rate(db)
+            rate = None
             profiles = [
                 (chat_id, user_config)
                 for chat_id, user_config in (profiles_for_event or active_profiles)(config)
                 if source_enabled(user_config, "mrkt")
                 and item_allowed(item, user_config)
                 and possible_basis(item, user_config)
-                and item["price"] <= threshold_ton(
-                    user_config, "max_lot", rate
-                )
             ]
+            if profiles:
+                rate = load_rate(db)
+                profiles = [(chat, cfg) for chat, cfg in profiles
+                            if item["price"] <= threshold_ton(cfg, "max_lot", rate)]
             if profiles:
                 from portals_watch import listing_books
                 from curl_cffi.const import CurlHttpVersion, CurlOpt
@@ -532,7 +546,8 @@ def process_event(event, config, secrets, db, session, token, send=True, *,
                     if result is not None and (is_current is None or is_current(event, chat_id)):
                         delivered += int(send_if_new_price(
                             item, result, user_config, secrets, db, send,
-                            chat_id=chat_id,
+                            chat_id=chat_id, resolve_link=resolve_link,
+                            current=(lambda: is_current(event, chat_id)) if is_current else None,
                         ))
     now = time.time()
     db.execute("INSERT OR REPLACE INTO mrkt_events VALUES (?, ?)", (event_id, now))

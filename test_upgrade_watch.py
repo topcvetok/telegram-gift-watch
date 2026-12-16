@@ -72,6 +72,56 @@ class UpgradeWatchTests(unittest.TestCase):
         page = '<tr><th>Owner</th><td><span dir="auto">Ulyana</span></td></tr>'
         self.assertEqual(watch.parse_telegram_details(page), {"owner": "Ulyana"})
 
+    def test_owner_links_are_confined_to_owner_row(self):
+        for html in ('<a href="tg://resolve?domain=collector">Name</a>',
+                     '<a href="https://telegram.me/collector">Name</a>', "t.me/collector"):
+            page = f'<tr class="row"><th>Owner</th><td class="user">{html}</td></tr>'
+            self.assertEqual(watch.parse_telegram_details(page)["owner_username"], "collector")
+        for html in ('<a href="https://t.me/collector/12">Post</a>', "t.me/share", "Anon"):
+            page = f'<tr><th>Owner</th><td>{html}</td></tr><a href="https://t.me/wrong">Other</a>'
+            self.assertNotIn("owner_username", watch.parse_telegram_details(page))
+
+    def test_upgrade_retries_are_bounded_and_do_not_duplicate_sent_alert(self):
+        config = {"upgrade_backdrops": ["Black"], "upgrade_min_floor_ton": 7,
+                  "dark_upgrades_enabled": True, "valuable_upgrades_enabled": True}
+        candidate = dict(collection="Test Gift", number=11, backdrop="Black", model="One")
+        named = dict(candidate, owner_username="collector")
+        with sqlite3.connect(":memory:") as db, patch("builtins.print"), \
+                patch.object(watch, "scan_collection", side_effect=[
+                    ("Test Gift", 12, [candidate, dict(candidate, number=12)]),
+                    ("Test Gift", 12, []), ("Test Gift", 12, []), ("Test Gift", 12, [])]), \
+                patch.object(watch, "telegram_details", side_effect=lambda _, n: named if n == 11 else {}), \
+                patch.object(watch, "record_upgrade") as history, \
+                patch.object(watch, "collection_floor_ton", side_effect=[(None, None), (8, "Portals")]) as floor, \
+                patch.object(watch, "telegram", return_value=1) as send:
+            watch.ensure_tables(db)
+            db.execute("INSERT INTO telegram_upgrade_heads VALUES ('Test Gift', 10, 0)")
+            for expected, retries in [(0, 2), (1, 2), (0, 0), (0, 0)]:
+                db.execute("UPDATE upgrade_retries SET due=0")
+                self.assertEqual(watch.run_cycle(config, {"chat_id": "owner"}, db), expected)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM upgrade_retries").fetchone()[0], retries)
+            self.assertEqual(floor.call_count, 2)
+            send.assert_called_once()
+            history.assert_called_once()
+            self.assertIn("@collector", send.call_args.args[1])
+
+    def test_floor_retry_when_color_does_not_match(self):
+        candidate = dict(collection="Test Gift", number=11, backdrop="Blue", owner_username="collector")
+        config = {"upgrade_backdrops": ["Black"], "upgrade_min_floor_ton": 7}
+        with sqlite3.connect(":memory:") as db, patch("builtins.print"), \
+                patch.object(watch, "scan_collection", side_effect=[
+                    ("Test Gift", 11, [candidate]), ("Test Gift", 11, [])]), \
+                patch.object(watch, "telegram_details", return_value=candidate), \
+                patch.object(watch, "record_upgrade"), \
+                patch.object(watch, "collection_floor_ton", side_effect=[(None, None), (7, "Portals")]), \
+                patch.object(watch, "telegram", return_value=1) as send:
+            watch.ensure_tables(db)
+            db.execute("INSERT INTO telegram_upgrade_heads VALUES ('Test Gift', 10, 0)")
+            self.assertEqual(watch.run_cycle(config, {"chat_id": "owner"}, db), 0)
+            db.execute("UPDATE upgrade_retries SET due=0")
+            self.assertEqual(watch.run_cycle(config, {"chat_id": "owner"}, db), 1)
+            self.assertIn("Floor коллекции в Portals", send.call_args.args[1])
+
     def test_scan_advances_head_and_keeps_every_reported_backdrop(self):
         existence = {11: True, 12: True, 13: False}
         with patch.object(watch, "gift_exists", side_effect=lambda name, n: existence[n]), \
@@ -207,7 +257,7 @@ class UpgradeWatchTests(unittest.TestCase):
             for call in send.call_args_list
         ))
         self.assertTrue(all(
-            '👤 Улучшил: <a href="https://t.me/darkcollector">@darkcollector</a>'
+            '👤 Владелец: <a href="https://t.me/darkcollector">@darkcollector</a>'
             in call.args[1]
             for call in send.call_args_list
         ))
@@ -219,7 +269,7 @@ class UpgradeWatchTests(unittest.TestCase):
             "backdrop": "Black",
             "owner": "UQ" + "a" * 46,
         }
-        self.assertIn("👤 Улучшил: <b>ник скрыт</b>", watch.format_alert(candidate))
+        self.assertIn("👤 Владелец: <b>ник скрыт</b>", watch.format_alert(candidate))
 
     def test_upgrade_without_public_username_is_not_sent(self):
         candidate = {

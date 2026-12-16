@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter, OrderedDict
 import json
+import os
 import queue
 import re
 import sqlite3
@@ -12,12 +13,16 @@ from curl_cffi import CurlError, requests
 from curl_cffi.const import CurlWsFlag
 
 from bot import ROOT
+from giftsniper import FreeLookup
 from mrkt_watch import parse_time, process_event
 from runtime_settings import activate_settings, active_config, source_enabled
 
 URL = "wss://live.see.tg/v1/ws"
 KINDS = {"listing": "Listing", "price": "ChangePrice", "sale": "Sale", "delisting": "Delisting"}
-MAX_AGE = 60
+# The free search index refreshes once per minute. Ingest sales immediately
+# and let new listings age in memory before spending a search on them.
+INDEX_DELAY = 60
+MAX_AGE = 90
 
 
 def parse_event(msg):
@@ -45,7 +50,7 @@ def parse_event(msg):
     key = "see:" + serial.casefold()
     raw = {"id": key, "number": num, "collectionName": name,
            "salePrice": amount, "isOnSale": kind in ("Listing", "ChangePrice"),
-           "listingUrl": "https://t.me/nft/" + serial}
+           "telegramUrl": "https://t.me/nft/" + serial}
     for trait, dest in (("model", "modelName"), ("backdrop", "backdropName"), ("pattern", "symbolName")):
         val = g.get(trait)
         if val is not None and (not isinstance(val, str) or len(val) > 160):
@@ -132,8 +137,13 @@ class LiveFeed:
             delay = min(delay * 2, 300)
 
 
-def run(config, secrets, db, *, duration, send):
+def run(config, secrets, db, *, duration, send, free_key=""):
+    if send and not free_key.strip():
+        print("MRKT: нет бесплатного ключа GiftSniper, поиск выключен", flush=True)
+        return Counter()
+    lookup = FreeLookup(db, free_key) if send else None
     feed = LiveFeed()
+    pending = OrderedDict()
     deadline = time.monotonic() + duration
     report = time.monotonic() + 30
     owner = str(secrets["chat_id"])
@@ -152,6 +162,7 @@ def run(config, secrets, db, *, duration, send):
                     feed.stop.set()
                     thread = None
                     feed = LiveFeed()
+                    pending.clear()
                 time.sleep(min(5, max(0, deadline - time.monotonic())))
                 continue
             if thread is None:
@@ -162,14 +173,29 @@ def run(config, secrets, db, *, duration, send):
             if time.monotonic() >= report:
                 print(f"MRKT через see.tg: {dict(feed.counts)}, очередь={feed.items.qsize()}", flush=True)
                 report = time.monotonic() + 60
-            try:
-                event = feed.items.get(timeout=1)
-            except queue.Empty:
-                continue
-            stale = event["type"] in ("Listing", "ChangePrice") and not current(event, owner)
+            due = next(iter(pending.values()), None)
+            if due and due[0] <= time.monotonic():
+                _, (_, event) = pending.popitem(last=False)
+            else:
+                try:
+                    event = feed.items.get(timeout=1)
+                except queue.Empty:
+                    continue
+                key = event["gift"]["id"]
+                pending.pop(key, None)
+                if (lookup and event["type"] in ("Listing", "ChangePrice")
+                        and lookup.available() and feed.fresh(event)):
+                    wait = max(0, INDEX_DELAY - (time.time() - parse_time(event["date"])))
+                    pending[key] = (time.monotonic() + wait, event)
+                    if len(pending) > 5000:
+                        pending.popitem(last=False)
+                    continue
+            stale = event["type"] in ("Listing", "ChangePrice") and (
+                not current(event, owner) or (lookup and not lookup.available()))
             try:
                 delivered = process_event(event, config, secrets, db, None, "", send,
                                           is_current=current,
+                                          resolve_link=lookup.resolve if lookup else None,
                                           profiles_for_event=(lambda _: []) if stale else profiles)
                 feed.counts["sent"] += int(delivered)
             except (RuntimeError, ValueError, TypeError, KeyError, OSError, sqlite3.Error, CurlError) as exc:
@@ -196,7 +222,8 @@ def main():
         settings.execute("PRAGMA journal_mode=WAL")
         db.execute("PRAGMA journal_mode=WAL")
         activate_settings(settings, secrets["chat_id"], secrets)
-        run(base, secrets, db, duration=args.duration, send=args.send)
+        run(base, secrets, db, duration=args.duration, send=args.send,
+            free_key=os.environ.pop("GIFTSNIPER_FREE_KEY", ""))
 
 
 if __name__ == "__main__":
